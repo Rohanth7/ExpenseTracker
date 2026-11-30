@@ -10,7 +10,6 @@ import com.example.expensetracker.data.db.dao.MappingHelper
 import com.example.expensetracker.data.db.entity.Expense
 import com.example.expensetracker.notification.BudgetAlertHelper
 import com.example.expensetracker.notification.NotificationHelper
-import com.example.expensetracker.notification.PriceChangeAlerts
 import com.example.expensetracker.notification.QuickCategories
 import com.example.expensetracker.ui.widgets.WidgetUpdateHelper
 import kotlinx.coroutines.CoroutineScope
@@ -91,9 +90,8 @@ class SmsReceiver : BroadcastReceiver() {
                 saved += expense.copy(id = id)
             }
             WidgetUpdateHelper.update(context)
-            // After everything is saved and shown; a problem in either check mustn't affect it.
+            // After everything is saved and shown; a problem in the check mustn't affect it.
             saved.forEach { BudgetAlertHelper.checkAfterCapture(context, db, it.categoryId) }
-            saved.forEach { runCatching { PriceChangeAlerts.checkAfterCapture(context, db, it) } }
         }
     }
 }

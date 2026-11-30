@@ -40,7 +40,7 @@ class PreferencesManager(context: Context, fileName: String = "expense_tracker_p
         get() = prefs.getBoolean("budget_alerts_enabled", true)
         set(value) = prefs.edit().putBoolean("budget_alerts_enabled", value).apply()
 
-    /** Subscription price-change alerts (PriceChangeAlerts). */
+    /** Subscription price-change alerts, parked for Pro. No screen sets it; kept so backups carry it. */
     var priceAlertsEnabled: Boolean
         get() = prefs.getBoolean("price_alerts_enabled", true)
         set(value) = prefs.edit().putBoolean("price_alerts_enabled", value).apply()

@@ -25,8 +25,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -281,10 +279,6 @@ fun DashboardScreen(
                             val yearly = state.subscriptions.sumOf { it.yearlyCost }
                             Text("₹${fmtINR(Math.round(yearly / 12).toDouble())} a month", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink)
                             Text("${state.subscriptions.size} active · ₹${fmtINR(Math.round(yearly).toDouble())} a year", fontSize = 13.sp, color = Muted)
-                            if (state.subscriptions.any { it.priceRose }) {
-                                Text("↑ price up", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Pink,
-                                    modifier = Modifier.semantics { contentDescription = "Price up" })
-                            }
                         }
                         Icon(Icons.Default.ChevronRight, null, tint = Ink, modifier = Modifier.size(20.dp))
                     }

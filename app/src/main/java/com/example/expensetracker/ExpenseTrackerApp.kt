@@ -10,14 +10,16 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import com.example.expensetracker.notification.BudgetAlertHelper
 import com.example.expensetracker.notification.NotificationHelper
-import com.example.expensetracker.notification.PriceChangeAlerts
+import android.app.NotificationManager
 
 class ExpenseTrackerApp : Application() {
     override fun onCreate() {
         super.onCreate()
         NotificationHelper.createChannel(this)
         BudgetAlertHelper.createChannel(this)
-        PriceChangeAlerts.createChannel(this)
+        // Price-change alerts moved to Pro; drop their channel on phones that had it.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O)
+            getSystemService(NotificationManager::class.java).deleteNotificationChannel("subscription_alerts")
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             runCatching { MappingCleanup.runOnce(this@ExpenseTrackerApp) }
             // After the cleanup above, which reads captured text. Runs whenever the process starts,

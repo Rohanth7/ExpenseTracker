@@ -1,28 +1,24 @@
 package com.example.expensetracker
 
-/** What a launch intent asks the app to do. OpenSubscriptions is for F5's price-change alerts. */
+/** What a launch intent asks the app to do. */
 sealed class LaunchAction {
     data class Categorize(val expenseId: Long) : LaunchAction()
     object QuickAdd : LaunchAction()
-    object OpenSubscriptions : LaunchAction()
 
     /** The (action, expenseId) pair [from] reads, so a pending action can go into saved state. */
     fun toExtras(): Pair<String?, Long> = when (this) {
         is Categorize -> null to expenseId
         QuickAdd -> QUICK_ADD to -1L
-        OpenSubscriptions -> OPEN_SUBSCRIPTIONS to -1L
     }
 
     companion object {
         const val EXTRA_ACTION = "launch_action"
         const val QUICK_ADD = "quick_add"
-        const val OPEN_SUBSCRIPTIONS = "open_subscriptions"
 
         /** Pure so it can be unit-tested: pass intent extras as plain values. */
         fun from(action: String?, expenseId: Long): LaunchAction? = when {
             expenseId != -1L -> Categorize(expenseId)
             action == QUICK_ADD -> QuickAdd
-            action == OPEN_SUBSCRIPTIONS -> OpenSubscriptions
             else -> null
         }
 

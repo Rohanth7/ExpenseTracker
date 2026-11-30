@@ -179,9 +179,6 @@ fun AppNavGraph(launchAction: LaunchAction? = null, onLaunchHandled: () -> Unit 
         when (launchAction) {
             is LaunchAction.Categorize -> navController.navigate(Screen.Categorize.createRoute(launchAction.expenseId))
             LaunchAction.QuickAdd -> openQuickAdd()
-            LaunchAction.OpenSubscriptions -> navController.navigate(Screen.Subscriptions.route) {
-                popUpTo(navController.graph.findStartDestination().id)
-            }
         }
         onLaunchHandled()
     }

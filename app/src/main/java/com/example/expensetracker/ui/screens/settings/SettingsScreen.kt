@@ -84,7 +84,6 @@ fun SettingsScreen(
     val driveConnected by viewModel.driveConnected.collectAsState()
     val driveAccountEmail by viewModel.driveAccountEmail.collectAsState()
     val budgetAlertsEnabled by viewModel.budgetAlertsEnabled.collectAsState()
-    val priceAlertsEnabled by viewModel.priceAlertsEnabled.collectAsState()
     val budgetAlertThreshold by viewModel.budgetAlertThreshold.collectAsState()
     val weekStartsOnMonday by viewModel.weekStartsOnMonday.collectAsState()
     val monthStartDay by viewModel.monthStartDay.collectAsState()
@@ -202,7 +201,6 @@ fun SettingsScreen(
             SettingsPage.Preferences -> PreferencesSubPage(
                 budgetAlertsEnabled = budgetAlertsEnabled,
                 budgetAlertThreshold = budgetAlertThreshold,
-                priceAlertsEnabled = priceAlertsEnabled,
                 weekStartsOnMonday = weekStartsOnMonday,
                 monthStartDay = monthStartDay,
                 privacyMode = privacyMode,
@@ -213,7 +211,6 @@ fun SettingsScreen(
                 onBack = { currentPage = null },
                 onSetBudgetAlerts = { viewModel.setBudgetAlertsEnabled(it) },
                 onSetBudgetThreshold = { viewModel.setBudgetAlertThreshold(it) },
-                onSetPriceAlerts = { viewModel.setPriceAlertsEnabled(it) },
                 onSetWeekStart = { viewModel.setWeekStartsOnMonday(it) },
                 onSetMonthStart = { viewModel.setMonthStartDay(it) },
                 onSetPrivacyMode = { viewModel.setPrivacyMode(it) },
@@ -451,11 +448,11 @@ private fun CloudSubPage(
 
 @Composable
 private fun PreferencesSubPage(
-    budgetAlertsEnabled: Boolean, budgetAlertThreshold: Int, priceAlertsEnabled: Boolean,
+    budgetAlertsEnabled: Boolean, budgetAlertThreshold: Int,
     weekStartsOnMonday: Boolean, monthStartDay: Int, privacyMode: Boolean, biometricLockEnabled: Boolean, widgetEnabled: Boolean,
     mascotEnabled: Boolean,
     modifier: Modifier = Modifier, onBack: () -> Unit,
-    onSetBudgetAlerts: (Boolean) -> Unit, onSetBudgetThreshold: (Int) -> Unit, onSetPriceAlerts: (Boolean) -> Unit,
+    onSetBudgetAlerts: (Boolean) -> Unit, onSetBudgetThreshold: (Int) -> Unit,
     onSetWeekStart: (Boolean) -> Unit, onSetMonthStart: (Int) -> Unit, onSetPrivacyMode: (Boolean) -> Unit,
     onSetBiometricLock: (Boolean) -> Unit, onSetWidget: (Boolean) -> Unit, onSetMascot: (Boolean) -> Unit
 ) {
@@ -487,8 +484,6 @@ private fun PreferencesSubPage(
                         }
                     }
                 }
-                RowDivider()
-                ToggleRow("Subscription price alerts", "Tell me when a subscription's price changes", priceAlertsEnabled, onSetPriceAlerts)
             }
         }
         item {

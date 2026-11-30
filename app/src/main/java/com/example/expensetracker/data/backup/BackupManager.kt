@@ -17,7 +17,6 @@ import com.example.expensetracker.data.recurring.BillMonth
 import com.example.expensetracker.data.recurring.RecurringManager
 import com.example.expensetracker.notification.BillReminderHelper
 import com.example.expensetracker.notification.BudgetAlertHelper
-import com.example.expensetracker.notification.PriceChangeAlerts
 import com.example.expensetracker.sms.ParsingRuleStore
 import com.example.expensetracker.ui.widgets.WidgetUpdateHelper
 import kotlinx.coroutines.CancellationException
@@ -137,10 +136,11 @@ class BackupManager(
             db.categoryDao().deleteMerchantMappingsForMissingCategories()
             db.categoryDao().clearMissingTemplateCategories()
         }
-        // What the phone remembered about the data it had: alerts already sent this month and
-        // price changes already alerted. A dismissed subscription stays dismissed: that is the
-        // user's decision about a payee, not a fact about the data ("Reset everything" clears it).
-        PriceChangeAlerts.forgetAlerts(context)
+        // What the phone remembered about the data it had: alerts already sent this month, and
+        // price changes alerted by builds that had price-change alerts. A dismissed subscription
+        // stays dismissed: that is the user's decision about a payee, not a fact about the data
+        // ("Reset everything" clears it).
+        context.getSharedPreferences("price_alert_prefs", Context.MODE_PRIVATE).edit().clear().commit()
         BudgetAlertHelper.forgetAlerts(context)
         // Else a restore into an overspent month would carry on from the old day: sad at once, not pleading.
         OverspentDay(prefs.overspentDays).forget()

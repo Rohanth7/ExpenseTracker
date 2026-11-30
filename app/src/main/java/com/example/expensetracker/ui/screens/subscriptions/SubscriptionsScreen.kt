@@ -7,8 +7,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -23,19 +21,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import com.example.expensetracker.ui.components.*
 import com.example.expensetracker.ui.util.fmtINR
-import kotlin.math.abs
 import kotlin.math.roundToLong
 import com.example.expensetracker.ui.util.formatRupees
 
 internal fun formatShortDate(millis: Long): String = SimpleDateFormat("d MMM", Locale.getDefault()).format(Date(millis))
-
-/** "↑ ₹50 since 5 Oct" for a recent price change, else null; from the prices as shown, like the alert. */
-internal fun priceChangeLabel(s: Subscription): String? {
-    val previous = s.previousAmount ?: return null
-    val since = s.priceChangedOn ?: return null
-    val change = s.amount.roundToLong() - previous.roundToLong()
-    return "${if (change > 0) "↑" else "↓"} ${formatRupees(abs(change).toDouble())} since ${formatShortDate(since)}"
-}
 
 @Composable
 fun SubscriptionsScreen(viewModel: SubscriptionsViewModel, onBack: () -> Unit) {
@@ -114,14 +103,6 @@ private fun SubscriptionCard(s: Subscription, canTrack: Boolean, onTrack: () -> 
             Text(formatRupees(s.amount), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink)
         }
         Text("${s.cadence.label} · next around ${formatShortDate(s.nextExpected)}", fontSize = 13.sp, color = Muted)
-        priceChangeLabel(s)?.let { label ->
-            val rise = s.priceRose
-            Text(
-                label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (rise) Pink else Mint,
-                modifier = Modifier.padding(top = 4.dp)
-                    .semantics { contentDescription = "Price ${if (rise) "up" else "down"} ${label.drop(2)}" }
-            )
-        }
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (canTrack) Chip("Remind me", selected = false, onClick = onTrack)
             Chip("Not a subscription", selected = false, onClick = onDismiss)
