@@ -48,12 +48,11 @@ import com.example.expensetracker.notification.NotificationHelper
 import com.example.expensetracker.ui.navigation.AppNavGraph
 import com.example.expensetracker.ui.theme.ExpenseTrackerTheme
 import com.example.expensetracker.ui.util.BiometricUtil
-import com.example.expensetracker.ui.widgets.WidgetUpdateHelper
 import kotlinx.coroutines.launch
 
 class MainActivity : FragmentActivity() {
 
-    /** A notification or widget tap waiting to be handled once the app's screens are up. */
+    /** A notification tap waiting to be handled once the app's screens are up. */
     private var pendingAction by mutableStateOf<LaunchAction?>(null)
     // App lock. The lock state itself is process-wide (AppLock), so a rotation doesn't ask again.
     private var locked by mutableStateOf(false)
@@ -89,9 +88,6 @@ class MainActivity : FragmentActivity() {
             BackupManager(this).scheduleAutoBackup()
         }
 
-        // Off the main thread inside (it asks the system for the widget ids).
-        lifecycleScope.launch { WidgetUpdateHelper.update(applicationContext) }
-
         pendingAction = LaunchAction.onCreate(
             recreated = savedInstanceState != null,
             action = intent?.getStringExtra(LaunchAction.EXTRA_ACTION),
@@ -117,8 +113,8 @@ class MainActivity : FragmentActivity() {
                                     null -> Box(Modifier.fillMaxSize().background(Canvas))
                                     true -> OnboardingScreen(onFinish = { income -> finishOnboarding(prefs, income) })
                                     false -> AppNavGraph(
-                                        // Held until unlocked, so what the tap opens (the widget's add
-                                        // dialog) isn't opened hidden behind the lock.
+                                        // Held until unlocked, so what the tap opens (Categorize)
+                                        // isn't opened hidden behind the lock.
                                         launchAction = pendingAction.takeIf { !locked },
                                         onLaunchHandled = { pendingAction = null }
                                     )

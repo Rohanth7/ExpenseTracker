@@ -18,7 +18,6 @@ import com.example.expensetracker.data.recurring.RecurringManager
 import com.example.expensetracker.notification.BillReminderHelper
 import com.example.expensetracker.notification.BudgetAlertHelper
 import com.example.expensetracker.sms.ParsingRuleStore
-import com.example.expensetracker.ui.widgets.WidgetUpdateHelper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -172,8 +171,6 @@ class BackupManager(
         if (data.recurringIncomes != null) bestEffort { RecurringManager.applyRecurringIncome(db, Calendar.getInstance()) }
         // Screens follow the month start live; tests use their own prefs and leave the app's alone.
         if (preferences == null) MonthStartDay.reload(context)
-        // Best effort: the data is already restored, so a widget that can't refresh mustn't fail it.
-        if (database == null) runCatching { WidgetUpdateHelper.update(context) }
     }
 
     suspend fun exportToUri(uri: Uri, data: BackupData): Boolean = withContext(Dispatchers.IO) {

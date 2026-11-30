@@ -78,7 +78,6 @@ fun SettingsScreen(
     val recurringIncomes by viewModel.recurringIncomes.collectAsState()
     val privacyMode by viewModel.privacyMode.collectAsState()
     val biometricLockEnabled by viewModel.biometricLockEnabled.collectAsState()
-    val widgetEnabled by viewModel.widgetEnabled.collectAsState()
     val mascotEnabled = LocalMascotEnabled.current
     val autoBackupEnabled by viewModel.autoBackupEnabled.collectAsState()
     val driveConnected by viewModel.driveConnected.collectAsState()
@@ -205,7 +204,6 @@ fun SettingsScreen(
                 monthStartDay = monthStartDay,
                 privacyMode = privacyMode,
                 biometricLockEnabled = biometricLockEnabled,
-                widgetEnabled = widgetEnabled,
                 mascotEnabled = mascotEnabled,
                 modifier = Modifier.padding(padding),
                 onBack = { currentPage = null },
@@ -228,7 +226,6 @@ fun SettingsScreen(
                         )
                     }
                 },
-                onSetWidget = { viewModel.setWidgetEnabled(it) },
                 onSetMascot = { viewModel.setMascotEnabled(it) }
             )
             SettingsPage.Data -> DataSubPage(
@@ -347,7 +344,7 @@ private fun SettingsMainMenu(
                 RowDivider()
                 MenuRow("Cloud Backup", if (driveConnected) driveAccountEmail else "Not connected", onClick = { onNavigate(SettingsPage.Cloud) })
                 RowDivider()
-                MenuRow("Preferences", "Alerts, privacy, widget, week start", onClick = { onNavigate(SettingsPage.Preferences) })
+                MenuRow("Preferences", "Alerts, privacy, week start", onClick = { onNavigate(SettingsPage.Preferences) })
                 RowDivider()
                 MenuRow("Data & Backup", "Export, import, reset all data", onClick = { onNavigate(SettingsPage.Data) })
             }
@@ -449,12 +446,12 @@ private fun CloudSubPage(
 @Composable
 private fun PreferencesSubPage(
     budgetAlertsEnabled: Boolean, budgetAlertThreshold: Int,
-    weekStartsOnMonday: Boolean, monthStartDay: Int, privacyMode: Boolean, biometricLockEnabled: Boolean, widgetEnabled: Boolean,
+    weekStartsOnMonday: Boolean, monthStartDay: Int, privacyMode: Boolean, biometricLockEnabled: Boolean,
     mascotEnabled: Boolean,
     modifier: Modifier = Modifier, onBack: () -> Unit,
     onSetBudgetAlerts: (Boolean) -> Unit, onSetBudgetThreshold: (Int) -> Unit,
     onSetWeekStart: (Boolean) -> Unit, onSetMonthStart: (Int) -> Unit, onSetPrivacyMode: (Boolean) -> Unit,
-    onSetBiometricLock: (Boolean) -> Unit, onSetWidget: (Boolean) -> Unit, onSetMascot: (Boolean) -> Unit
+    onSetBiometricLock: (Boolean) -> Unit, onSetMascot: (Boolean) -> Unit
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize().background(Canvas),
@@ -513,8 +510,6 @@ private fun PreferencesSubPage(
                 if (showMonthStart) MonthStartDialog(monthStartDay, onDismiss = { showMonthStart = false }) {
                     onSetMonthStart(it); showMonthStart = false
                 }
-                RowDivider()
-                ToggleRow("Home Screen Widget", "Show progress on home screen", widgetEnabled, onSetWidget)
                 RowDivider()
                 ToggleRow("Show the pot", "Her face and her tips on Home and beside your budgets", mascotEnabled, onSetMascot)
             }

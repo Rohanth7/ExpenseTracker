@@ -89,13 +89,6 @@ object BudgetPeriod {
         if (clampStartDay(monthStartDay) == 1) SimpleDateFormat("MMM yyyy", locale).format(range.start)
         else dayRangeLabel(range.start, range.endInclusive, now, locale)
 
-    /** The widget's header: "OCT" for calendar months, "25 SEP–24 OCT" for cycles. */
-    fun compactLabel(range: DateRange, monthStartDay: Int, locale: Locale = Locale.ENGLISH): String {
-        val text = if (clampStartDay(monthStartDay) == 1) SimpleDateFormat("MMM", locale).format(range.start)
-            else SimpleDateFormat("d MMM", locale).let { "${it.format(range.start)}–${it.format(range.endInclusive)}" }
-        return text.uppercase(locale)
-    }
-
     /** "1 Oct – 13 Oct", or "5 Oct" for one day; with years unless it's all in [now]'s year. */
     fun dayRangeLabel(start: Long, end: Long, now: Long = System.currentTimeMillis(), locale: Locale = Locale.ENGLISH): String {
         val year = SimpleDateFormat("yyyy", locale)

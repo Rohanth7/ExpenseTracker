@@ -31,7 +31,7 @@ class IncomeForecastTest {
         val s = salary(50000.0, 1).copy(id = 7)
         assertEquals(0.0, still(listOf(s), at(2026, 10, 16), done = listOf(done(s, 2026, 10))), 0.0)
     }
-    // RecurringManager logs it when the app opens; until then the widget (or an app left open
+    // RecurringManager logs it when the app opens; until then an app left open
     // overnight) must still count payday's salary, and one whose day passed while the app was closed.
     @Test fun `today's salary counts until it's logged`() =
         assertEquals(50000.0, still(listOf(salary(50000.0, 16)), at(2026, 10, 16)), 0.0)

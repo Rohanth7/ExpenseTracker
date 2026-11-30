@@ -55,7 +55,7 @@ class ExpenseCopyTest {
         assertEquals(2L, defaultCategoryId(cats, lastUsedId = 2))
     }
     @Test fun `categories that load after the dialog opened still give the last-used default`() {
-        // The widget's "+" opens the dialog before categories have loaded.
+        // The "+" button can open the dialog before categories have loaded.
         assertEquals(-1L, startingCategoryId(userChoice = null, categories = emptyList(), lastUsedId = 1))
         assertEquals(1L, startingCategoryId(userChoice = null, categories = listOf(Category(id = 1, name = "Food")), lastUsedId = 1))
     }

@@ -85,7 +85,7 @@ fun ExpensesScreen(
     val lastManualCategoryId by viewModel.lastManualCategoryId.collectAsState()
     val incomes by viewModel.incomes.collectAsState()
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
-    // Which type the add dialog starts on: the list on show, or Expense for the widget's "+".
+    // Which type the add dialog starts on: the list on show, or Expense for the "+" button.
     var addAsIncome by rememberSaveable { mutableStateOf(false) }
     var editingExpense by rememberSaveableItem(expenses) { it.id }
     var expenseToDelete by rememberSaveableItem(expenses) { it.id }
@@ -94,7 +94,7 @@ fun ExpensesScreen(
     var showBulkCategorize by rememberSaveable { mutableStateOf(false) }
     var confirmBulkDelete by rememberSaveable { mutableStateOf(false) }
     var showAdvancedFilters by rememberSaveable { mutableStateOf(false) }
-    // The widget's "+": a one-shot request, consumed here so it can't fire twice. It replaces any
+    // The "+" button: a one-shot request, consumed here so it can't fire twice. It replaces any
     // dialog left open (Edit, Delete, filters) or selection, so two dialogs never stack.
     LaunchedEffect(openAdd) {
         if (openAdd) {

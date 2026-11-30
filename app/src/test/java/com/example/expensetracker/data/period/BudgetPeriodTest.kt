@@ -95,9 +95,4 @@ class BudgetPeriodTest {
         val range = BudgetPeriod.dayRange(at(2026, 10, 1), at(2026, 10, 13))
         assertEquals(9200.0, BudgetPeriod.comparableTotal(9200.0, BudgetPeriod.previousOfSameLength(range), range, now), 0.0)
     }
-
-    @Test fun `compact labels for the widget`() {
-        assertEquals("OCT", BudgetPeriod.compactLabel(BudgetPeriod.current(at(2026, 10, 16), 1), 1))
-        assertEquals("25 SEP–24 OCT", BudgetPeriod.compactLabel(BudgetPeriod.current(at(2026, 10, 16), 25), 25))
-    }
 }

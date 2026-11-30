@@ -1,6 +1,5 @@
 package com.example.expensetracker.ui.screens.dashboard
 
-import com.example.expensetracker.data.db.AppDatabase
 import com.example.expensetracker.data.db.entity.Income
 import com.example.expensetracker.data.db.entity.RecurringIncome
 import com.example.expensetracker.data.db.entity.RecurringIncomeMonth
@@ -36,19 +35,11 @@ object IncomeForecast {
             recurringStillDue(recurring, now, cycle, incomes.filter { it.date in from..to }, months), expectedMonthly)
     }
 
-    /** The same, straight from the database (widgets). */
-    suspend fun load(db: AppDatabase, expectedMonthly: Double, now: Long, cycle: DateRange): CycleIncome {
-        val (from, to) = calendarMonthsOf(cycle)
-        return CycleIncome(db.incomeDao().sumInRange(cycle.start, cycle.endInclusive),
-            recurringStillDue(db.recurringIncomeDao().getEnabled(), now, cycle, db.incomeDao().getInRange(from, to),
-                db.recurringIncomeDao().getMonthsOnce()), expectedMonthly)
-    }
-
     /**
      * Recurring income due in [cycle] that RecurringManager will still log: due from the start of
      * this calendar month on (it logs any whose day has passed, when the app next opens; it doesn't
-     * go back to last month), and not done by [RecurringIncomeRule]. So payday's salary counts in
-     * the widget before the app opens, and a hand-entered or deleted one doesn't.
+     * go back to last month), and not done by [RecurringIncomeRule]. So payday's salary counts
+     * before it's logged, and a hand-entered or deleted one doesn't.
      */
     fun recurringStillDue(
         recurring: List<RecurringIncome>, now: Long, cycle: DateRange,

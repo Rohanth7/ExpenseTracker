@@ -80,10 +80,6 @@ class PreferencesManager(context: Context, fileName: String = "expense_tracker_p
         get() = prefs.getBoolean("biometric_lock_enabled", false)
         set(value) = prefs.edit().putBoolean("biometric_lock_enabled", value).apply()
 
-    var widgetEnabled: Boolean
-        get() = prefs.getBoolean("widget_enabled", true)
-        set(value) = prefs.edit().putBoolean("widget_enabled", value).apply()
-
     /** "Show the pot". Read it live through `MascotEnabled`. */
     var mascotEnabled: Boolean
         get() = prefs.getBoolean("mascot_enabled", true)

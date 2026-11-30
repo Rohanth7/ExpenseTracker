@@ -4,8 +4,8 @@ package com.example.expensetracker.data.period
  * The day this budget month's money ran out, so the pot pleads on that day and is only sad after
  * it. One day is kept, under its budget month's start, and only while the month is still over.
  *
- * Home's view model and the widget call [record] each time they work out the month, whether or not
- * she is shown, so the day is the first one either of them saw the month over.
+ * Home's view model calls [record] each time it works out the month, whether or not she is shown,
+ * so the day is the first one it saw the month over.
  */
 class OverspentDay(private val store: Store) {
 

@@ -145,7 +145,7 @@ fun AppNavGraph(launchAction: LaunchAction? = null, onLaunchHandled: () -> Unit 
     val backupManager = remember { BackupManager(context.applicationContext) }
 
     val navController = rememberNavController()
-    // The widget's "+", waiting for the Expenses screen to open its add dialog. Saveable only so a
+    // The "+" button, waiting for the Expenses screen to open its add dialog. Saveable only so a
     // rotation in the moment between the tap and the dialog opening doesn't lose the request; the
     // open dialog itself closes on rotation, as every dialog in the app does.
     var quickAddRequested by rememberSaveable { mutableStateOf(false) }
@@ -178,7 +178,6 @@ fun AppNavGraph(launchAction: LaunchAction? = null, onLaunchHandled: () -> Unit 
         navController.currentBackStackEntryFlow.first()
         when (launchAction) {
             is LaunchAction.Categorize -> navController.navigate(Screen.Categorize.createRoute(launchAction.expenseId))
-            LaunchAction.QuickAdd -> openQuickAdd()
         }
         onLaunchHandled()
     }
@@ -251,7 +250,7 @@ fun AppNavGraph(launchAction: LaunchAction? = null, onLaunchHandled: () -> Unit 
                     viewModel = vm,
                     onMonthClick = { start, end ->
                         expensesRangeRequest = start to end
-                        // Back to the list itself, as for the widget's "+" above.
+                        // Back to the list itself, as for the "+" button above.
                         navController.navigateToTab(Screen.Expenses.route)
                         navController.popBackStack(Screen.Expenses.pattern, inclusive = false)
                     }

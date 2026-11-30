@@ -11,7 +11,6 @@ import com.example.expensetracker.data.db.entity.Expense
 import com.example.expensetracker.notification.BudgetAlertHelper
 import com.example.expensetracker.notification.NotificationHelper
 import com.example.expensetracker.notification.QuickCategories
-import com.example.expensetracker.ui.widgets.WidgetUpdateHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -89,7 +88,6 @@ class SmsReceiver : BroadcastReceiver() {
                 )
                 saved += expense.copy(id = id)
             }
-            WidgetUpdateHelper.update(context)
             // After everything is saved and shown; a problem in the check mustn't affect it.
             saved.forEach { BudgetAlertHelper.checkAfterCapture(context, db, it.categoryId) }
         }

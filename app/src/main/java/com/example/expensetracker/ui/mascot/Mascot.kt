@@ -1,6 +1,5 @@
 package com.example.expensetracker.ui.mascot
 
-import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -14,25 +13,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Canvas as ComposeCanvas
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.toSize
-import kotlin.math.roundToInt
 import com.example.expensetracker.ui.theme.Canvas as CanvasColor
 import com.example.expensetracker.ui.theme.Muted
 
@@ -97,17 +87,6 @@ private fun DrawScope.face(mood: MascotMood, ink: Color) {
 @Composable
 fun Mascot(mood: MascotMood, modifier: Modifier = Modifier) {
     Canvas(modifier.aspectRatio(GridWidth / GridHeight)) { drawMascot(mood) }
-}
-
-/**
- * Her whole pot as a bitmap [widthPx] wide, for places outside Compose (the home screen widget).
- * Drawn by the same [drawMascot] as [Mascot], so the two can't drift apart.
- */
-fun mascotBitmap(mood: MascotMood, widthPx: Int): Bitmap {
-    val size = IntSize(widthPx, (widthPx * GridHeight / GridWidth).roundToInt())
-    val image = ImageBitmap(size.width, size.height)
-    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, ComposeCanvas(image), size.toSize()) { drawMascot(mood) }
-    return image.asAndroidBitmap()
 }
 
 /** Her whole pot, scaled to fill this scope's width. */

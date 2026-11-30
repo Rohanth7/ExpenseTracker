@@ -10,7 +10,7 @@ internal fun formatRupees(amount: Double): String =
     "₹" + NumberFormat.getNumberInstance(Locale.forLanguageTag("en-IN")).apply { maximumFractionDigits = 0 }.format(amount)
 
 /**
- * An amount as every screen, the widget and notifications show it, without the ₹: "1,20,000" for
+ * An amount as every screen and notification shows it, without the ₹: "1,20,000" for
  * whole rupees, "99.99" / "0.50" when it has paise (rounded to the paisa, never cut off). Indian
  * grouping, written out here so it reads the same on every phone and on the JVM.
  */

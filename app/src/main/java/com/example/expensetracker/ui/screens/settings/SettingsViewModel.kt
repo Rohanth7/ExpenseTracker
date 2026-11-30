@@ -155,24 +155,14 @@ class SettingsViewModel(
     val monthStartDay: StateFlow<Int> = MonthStartDay.flow(appContext)
     fun setMonthStartDay(day: Int) {
         MonthStartDay.set(appContext, day)
-        refreshWidget()
     }
 
     private val _biometricLockEnabled = MutableStateFlow(prefs.biometricLockEnabled)
     val biometricLockEnabled: StateFlow<Boolean> = _biometricLockEnabled.asStateFlow()
     fun setBiometricLockEnabled(enabled: Boolean) { prefs.biometricLockEnabled = enabled; _biometricLockEnabled.value = enabled }
 
-    private val _widgetEnabled = MutableStateFlow(prefs.widgetEnabled)
-    val widgetEnabled: StateFlow<Boolean> = _widgetEnabled.asStateFlow()
-    fun setWidgetEnabled(enabled: Boolean) {
-        prefs.widgetEnabled = enabled
-        _widgetEnabled.value = enabled
-        refreshWidget()
-    }
-
     fun setMascotEnabled(enabled: Boolean) {
         MascotEnabled.set(appContext, enabled)
-        refreshWidget()
     }
 
     private val _autoBackupEnabled = MutableStateFlow(prefs.autoBackupEnabled)
@@ -211,10 +201,7 @@ class SettingsViewModel(
 
     // Live, so a change made on the Overview, by a restore or by a reset shows here too.
     val monthlyIncome: StateFlow<Double> = prefs.monthlyIncomeFlow().stateIn(viewModelScope, SharingStarted.Eagerly, prefs.monthlyIncome)
-    // The widget falls back to it too, so it's refreshed like the screens are.
-    fun setMonthlyIncome(value: Double) { prefs.monthlyIncome = value; refreshWidget() }
-
-    private fun refreshWidget() = viewModelScope.launch { com.example.expensetracker.ui.widgets.WidgetUpdateHelper.update(appContext) }
+    fun setMonthlyIncome(value: Double) { prefs.monthlyIncome = value }
 
     // ── Backup / restore ────────────────────────────────────────
 
@@ -466,7 +453,6 @@ class SettingsViewModel(
         BillReminderHelper.forgetReminders(appContext)
         OverspentDay(prefs.overspentDays).forget()
         prefs.lastManualCategoryId = -1L
-        com.example.expensetracker.ui.widgets.WidgetUpdateHelper.update(appContext)
         setMonthStartDay(1)
         // Show first-run setup again on next launch, which recreates the starter categories.
         prefs.onboardingCompleted = false

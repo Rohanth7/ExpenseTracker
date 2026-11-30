@@ -10,7 +10,6 @@ import com.example.expensetracker.data.db.dao.MappingHelper
 import com.example.expensetracker.data.db.entity.Expense
 import com.example.expensetracker.sms.CaptureDuplicates
 import com.example.expensetracker.sms.ParsedTransaction
-import com.example.expensetracker.ui.widgets.WidgetUpdateHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -92,7 +91,6 @@ class TransactionNotificationListener : NotificationListenerService() {
                 context, id, transaction.amount, transaction.description,
                 QuickCategories.forNewExpense(db, mappedCategoryId)
             )
-            WidgetUpdateHelper.update(context)
             // The expense is saved; a problem in the check mustn't affect it.
             BudgetAlertHelper.checkAfterCapture(context, db, finalCategoryId)
         }

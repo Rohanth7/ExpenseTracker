@@ -5,7 +5,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.example.expensetracker.data.db.AppDatabase
-import com.example.expensetracker.ui.widgets.WidgetUpdateHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -42,7 +41,6 @@ class NotificationActionReceiver : BroadcastReceiver() {
                     }
                     
                     BudgetAlertHelper.checkAfterCapture(context, db, categoryId)
-                    WidgetUpdateHelper.update(context)
                 }
                 
                 // Cancel the notification
