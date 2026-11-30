@@ -3,7 +3,6 @@ package com.example.expensetracker.ui.screens.settings
 import com.example.expensetracker.ui.mascot.MascotEnabled
 import android.content.Context
 import android.net.Uri
-import android.provider.DocumentsContract
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -16,7 +15,6 @@ import com.example.expensetracker.data.backup.BackupCodec
 import com.example.expensetracker.data.backup.BackupData
 import com.example.expensetracker.data.backup.DriveBackupClient
 import com.example.expensetracker.data.backup.ParseResult
-import com.example.expensetracker.data.export.CsvExporter
 import com.example.expensetracker.data.budget.Budget
 import com.example.expensetracker.data.budget.Budgets
 import com.example.expensetracker.data.period.BudgetPeriod
@@ -24,7 +22,6 @@ import com.example.expensetracker.data.period.MonthStartDay
 import com.example.expensetracker.data.period.OverspentDay
 import com.example.expensetracker.ui.util.isDebugBuild
 import com.google.android.gms.auth.UserRecoverableAuthException
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.example.expensetracker.data.backup.BackupManager
@@ -50,14 +47,12 @@ import com.example.expensetracker.data.repository.SavingsGoalRepository
 import com.example.expensetracker.data.subscriptions.DismissedSubscriptions
 import com.example.expensetracker.notification.BillReminderHelper
 import com.example.expensetracker.notification.BudgetAlertHelper
-import com.example.expensetracker.notification.PriceChangeAlerts
 import com.example.expensetracker.sms.ParsingRuleStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -148,9 +143,6 @@ class SettingsViewModel(
     val budgetAlertsEnabled: StateFlow<Boolean> = _budgetAlertsEnabled.asStateFlow()
     fun setBudgetAlertsEnabled(enabled: Boolean) { prefs.budgetAlertsEnabled = enabled; _budgetAlertsEnabled.value = enabled }
 
-    private val _priceAlertsEnabled = MutableStateFlow(prefs.priceAlertsEnabled)
-    val priceAlertsEnabled: StateFlow<Boolean> = _priceAlertsEnabled.asStateFlow()
-    fun setPriceAlertsEnabled(enabled: Boolean) { prefs.priceAlertsEnabled = enabled; _priceAlertsEnabled.value = enabled }
 
     private val _budgetAlertThreshold = MutableStateFlow(prefs.budgetAlertThreshold)
     val budgetAlertThreshold: StateFlow<Int> = _budgetAlertThreshold.asStateFlow()
@@ -163,32 +155,14 @@ class SettingsViewModel(
     val monthStartDay: StateFlow<Int> = MonthStartDay.flow(appContext)
     fun setMonthStartDay(day: Int) {
         MonthStartDay.set(appContext, day)
-        refreshWidget()
     }
 
     private val _biometricLockEnabled = MutableStateFlow(prefs.biometricLockEnabled)
     val biometricLockEnabled: StateFlow<Boolean> = _biometricLockEnabled.asStateFlow()
     fun setBiometricLockEnabled(enabled: Boolean) { prefs.biometricLockEnabled = enabled; _biometricLockEnabled.value = enabled }
 
-    private val _widgetEnabled = MutableStateFlow(prefs.widgetEnabled)
-    val widgetEnabled: StateFlow<Boolean> = _widgetEnabled.asStateFlow()
-    fun setWidgetEnabled(enabled: Boolean) {
-        prefs.widgetEnabled = enabled
-        _widgetEnabled.value = enabled
-        refreshWidget()
-    }
-
     fun setMascotEnabled(enabled: Boolean) {
         MascotEnabled.set(appContext, enabled)
-        refreshWidget()
-    }
-
-    private val _autoBackupEnabled = MutableStateFlow(prefs.autoBackupEnabled)
-    val autoBackupEnabled: StateFlow<Boolean> = _autoBackupEnabled.asStateFlow()
-    fun setAutoBackupEnabled(enabled: Boolean) {
-        prefs.autoBackupEnabled = enabled
-        _autoBackupEnabled.value = enabled
-        if (enabled) backupManager.scheduleAutoBackup() else backupManager.cancelAutoBackup()
     }
 
     private val _driveConnected = MutableStateFlow(prefs.driveConnected)
@@ -206,23 +180,16 @@ class SettingsViewModel(
     }
 
     fun disconnectDrive() {
-        // Its toggle is only shown while Drive is connected; left on, the daily job kept running
-        // with no way to see or stop it.
-        val wasBackingUp = prefs.autoBackupEnabled
-        setAutoBackupEnabled(false)
         prefs.driveConnected = false
         prefs.driveAccountEmail = ""
         _driveConnected.value = false
         _driveAccountEmail.value = ""
-        snackbarMessage = if (wasBackingUp) "Google Drive disconnected. Automatic backup is off." else "Google Drive disconnected"
+        snackbarMessage = "Google Drive disconnected"
     }
 
     // Live, so a change made on the Overview, by a restore or by a reset shows here too.
     val monthlyIncome: StateFlow<Double> = prefs.monthlyIncomeFlow().stateIn(viewModelScope, SharingStarted.Eagerly, prefs.monthlyIncome)
-    // The widget falls back to it too, so it's refreshed like the screens are.
-    fun setMonthlyIncome(value: Double) { prefs.monthlyIncome = value; refreshWidget() }
-
-    private fun refreshWidget() = viewModelScope.launch { com.example.expensetracker.ui.widgets.WidgetUpdateHelper.update(appContext) }
+    fun setMonthlyIncome(value: Double) { prefs.monthlyIncome = value }
 
     // ── Backup / restore ────────────────────────────────────────
 
@@ -253,34 +220,6 @@ class SettingsViewModel(
         snackbarMessage = if (ok) "Backup saved (${data.expenses.orEmpty().size} expenses)" else "Couldn't save the backup"
     }
 
-    /** [range] is (start, endInclusive) from the CSV dialog; null = all time. */
-    fun exportCsvTo(uri: Uri, range: Pair<Long, Long>?) = viewModelScope.launch {
-        val count = try {
-            val expenses = if (range == null) expenseRepo.allExpenses.first()
-                else expenseRepo.getByDateRange(range.first, range.second).first()
-            val categories = categoryRepo.getAll()
-            val incomes = incomeRepo.allIncomes.first().filter { range == null || it.date in range.first..range.second }
-            withContext(Dispatchers.IO) {
-                val out = appContext.contentResolver.openOutputStream(uri) ?: return@withContext null
-                out.bufferedWriter(Charsets.UTF_8).use { CsvExporter.write(it, expenses, categories, incomes = incomes) }
-                expenses.size to incomes.size
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            null
-        }
-        // The picker already created the file; don't leave an empty or half-written one behind.
-        if (count == null) withContext(Dispatchers.IO) {
-            runCatching { DocumentsContract.deleteDocument(appContext.contentResolver, uri) }
-        }
-        snackbarMessage = if (count != null) {
-            val (e, n) = count
-            val incomePart = if (n > 0) " and $n ${if (n == 1) "income" else "incomes"}" else ""
-            "Exported $e ${if (e == 1) "expense" else "expenses"}$incomePart to CSV"
-        } else "Couldn't save the CSV"
-    }
-
     /** Reads and checks the file first; nothing is deleted unless the user then confirms. */
     fun requestImport(uri: Uri) = viewModelScope.launch {
         when (val result = backupManager.readFromUri(uri)) {
@@ -298,7 +237,6 @@ class SettingsViewModel(
         runCatching { backupManager.restore(data) }
             .onSuccess {
                 data.settings?.budgetAlertsEnabled?.let { _budgetAlertsEnabled.value = it }
-                data.settings?.priceAlertsEnabled?.let { _priceAlertsEnabled.value = it }
                 data.settings?.budgetAlertThreshold?.let { _budgetAlertThreshold.value = it }
                 data.settings?.weekStartsOnMonday?.let { _weekStartsOnMonday.value = it }
                 snackbarMessage = "Restored ${data.expenses.orEmpty().size} expenses and ${data.categories.orEmpty().size} categories"
@@ -320,7 +258,7 @@ class SettingsViewModel(
         confirmEmptyBackup = false
         withDrive({ backUpToDriveNow(replaceRecords) }) { drive, token ->
             val snapshot = backupManager.snapshot()
-            // The same guard as the automatic backup (BackupCodec.mayReplace), but asking instead of skipping.
+            // BackupCodec.mayReplace's guard, but asking instead of skipping.
             if (!replaceRecords && BackupCodec.needsConfirmation(snapshot) { drive.find(token)?.let { drive.download(token, it.id) } }) {
                 confirmEmptyBackup = true
                 return@withDrive
@@ -483,9 +421,6 @@ class SettingsViewModel(
     }
 
     fun resetAll() = viewModelScope.launch {
-        // First: the next automatic backup would replace the user's backup with this empty phone,
-        // and one that ran between the deletes below would back up a half-deleted phone.
-        setAutoBackupEnabled(false)
         expenseRepo.deleteAll()
         categoryRepo.deleteAll()
         recurringRepo.deleteAll()
@@ -498,12 +433,11 @@ class SettingsViewModel(
         // phone's settings and stay (the dialog says so).
         ruleStore.replaceAll(emptyList())
         DismissedSubscriptions.clear(appContext)
-        PriceChangeAlerts.forgetAlerts(appContext)
+        appContext.getSharedPreferences("price_alert_prefs", Context.MODE_PRIVATE).edit().clear().commit()
         BudgetAlertHelper.forgetAlerts(appContext)
         BillReminderHelper.forgetReminders(appContext)
         OverspentDay(prefs.overspentDays).forget()
         prefs.lastManualCategoryId = -1L
-        com.example.expensetracker.ui.widgets.WidgetUpdateHelper.update(appContext)
         setMonthStartDay(1)
         // Show first-run setup again on next launch, which recreates the starter categories.
         prefs.onboardingCompleted = false

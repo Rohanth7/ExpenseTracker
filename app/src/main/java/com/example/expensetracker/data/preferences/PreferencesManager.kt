@@ -40,7 +40,7 @@ class PreferencesManager(context: Context, fileName: String = "expense_tracker_p
         get() = prefs.getBoolean("budget_alerts_enabled", true)
         set(value) = prefs.edit().putBoolean("budget_alerts_enabled", value).apply()
 
-    /** Subscription price-change alerts (PriceChangeAlerts). */
+    /** Subscription price-change alerts, parked for Pro. No screen sets it; kept so backups carry it. */
     var priceAlertsEnabled: Boolean
         get() = prefs.getBoolean("price_alerts_enabled", true)
         set(value) = prefs.edit().putBoolean("price_alerts_enabled", value).apply()
@@ -80,10 +80,6 @@ class PreferencesManager(context: Context, fileName: String = "expense_tracker_p
         get() = prefs.getBoolean("biometric_lock_enabled", false)
         set(value) = prefs.edit().putBoolean("biometric_lock_enabled", value).apply()
 
-    var widgetEnabled: Boolean
-        get() = prefs.getBoolean("widget_enabled", true)
-        set(value) = prefs.edit().putBoolean("widget_enabled", value).apply()
-
     /** "Show the pot". Read it live through `MascotEnabled`. */
     var mascotEnabled: Boolean
         get() = prefs.getBoolean("mascot_enabled", true)
@@ -102,6 +98,7 @@ class PreferencesManager(context: Context, fileName: String = "expense_tracker_p
         }
     }
 
+    /** Automatic Drive backup, parked for Pro. Only ever turned off now (BackupManager.cancelAutoBackup). */
     var autoBackupEnabled: Boolean
         get() = prefs.getBoolean("auto_backup_enabled", false)
         set(value) = prefs.edit().putBoolean("auto_backup_enabled", value).apply()

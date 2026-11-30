@@ -4,8 +4,6 @@ import com.example.expensetracker.ui.screens.expenses.Tags
 import android.content.Context
 import com.example.expensetracker.data.db.dao.ExpenseDao
 import com.example.expensetracker.data.db.entity.Expense
-import com.example.expensetracker.notification.PriceChangeAlerts
-import com.example.expensetracker.ui.widgets.WidgetUpdateHelper
 import kotlinx.coroutines.flow.Flow
 
 class ExpenseRepository(private val dao: ExpenseDao, private val context: Context) {
@@ -16,28 +14,19 @@ class ExpenseRepository(private val dao: ExpenseDao, private val context: Contex
     private fun Expense.clean() = Tags.normalize(tags).let { if (it == tags) this else copy(tags = it) }
 
     suspend fun insert(expense: Expense): Long {
-        val id = dao.insert(expense.clean())
-        WidgetUpdateHelper.update(context)
-        return id
+        return dao.insert(expense.clean())
     }
 
     suspend fun insertAll(expenses: List<Expense>) {
         dao.insertAll(expenses.map { it.clean() })
-        WidgetUpdateHelper.update(context)
     }
 
-    /** Every edit comes through here, so a capture renamed or re-priced ("UPI" → "Netflix") is checked for a new price. */
     suspend fun update(edited: Expense) {
-        val expense = edited.clean()
-        val before = dao.getById(expense.id)
-        dao.update(expense)
-        WidgetUpdateHelper.update(context)
-        if (before != null) PriceChangeAlerts.checkAfterEdit(context, before, expense)
+        dao.update(edited.clean())
     }
 
     suspend fun delete(expense: Expense) {
         dao.delete(expense)
-        WidgetUpdateHelper.update(context)
     }
 
     suspend fun getById(id: Long): Expense? = dao.getById(id)
@@ -56,6 +45,5 @@ class ExpenseRepository(private val dao: ExpenseDao, private val context: Contex
 
     suspend fun deleteAll() {
         dao.deleteAll()
-        WidgetUpdateHelper.update(context)
     }
 }

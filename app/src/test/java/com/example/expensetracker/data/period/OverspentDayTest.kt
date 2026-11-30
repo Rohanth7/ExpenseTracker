@@ -48,7 +48,7 @@ class OverspentDayTest {
         assertTrue(store.days.isEmpty())
     }
 
-    // record(): the one entry point Home's view model and the widget use.
+    // record(): the one entry point Home's view model uses.
 
     private fun at(year: Int, month: Int, day: Int, hour: Int = 12) =
         Calendar.getInstance().apply { clear(); set(year, month - 1, day, hour, 0) }.timeInMillis

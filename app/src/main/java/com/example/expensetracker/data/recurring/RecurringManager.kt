@@ -8,7 +8,6 @@ import com.example.expensetracker.data.db.entity.Income
 import com.example.expensetracker.data.db.entity.RecurringIncomeMonth
 import com.example.expensetracker.data.preferences.PreferencesManager
 import com.example.expensetracker.sms.CaptureDuplicates
-import com.example.expensetracker.ui.widgets.WidgetUpdateHelper
 import java.util.Calendar
 
 object RecurringManager {
@@ -17,8 +16,7 @@ object RecurringManager {
         val db = AppDatabase.getInstance(context)
         applyBills(db, PreferencesManager(context), cal)
 
-        // The widget's forecast counts logged income.
-        if (applyRecurringIncome(db, cal) > 0) WidgetUpdateHelper.update(context)
+        applyRecurringIncome(db, cal)
     }
 
     /**
@@ -61,7 +59,7 @@ object RecurringManager {
 
     /** After recurring income is added or changed in Settings: logs any that's due now, without waiting for the next launch. */
     suspend fun applyIncomeNow(context: Context) {
-        if (applyRecurringIncome(AppDatabase.getInstance(context), Calendar.getInstance()) > 0) WidgetUpdateHelper.update(context)
+        applyRecurringIncome(AppDatabase.getInstance(context), Calendar.getInstance())
     }
 
     /**

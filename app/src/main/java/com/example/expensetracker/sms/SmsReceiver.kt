@@ -10,9 +10,7 @@ import com.example.expensetracker.data.db.dao.MappingHelper
 import com.example.expensetracker.data.db.entity.Expense
 import com.example.expensetracker.notification.BudgetAlertHelper
 import com.example.expensetracker.notification.NotificationHelper
-import com.example.expensetracker.notification.PriceChangeAlerts
 import com.example.expensetracker.notification.QuickCategories
-import com.example.expensetracker.ui.widgets.WidgetUpdateHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -22,7 +20,7 @@ class SmsReceiver : BroadcastReceiver() {
         if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
 
         val messages = Telephony.Sms.Intents.getMessagesFromIntent(intent)
-        val captures = captures(messages.toList(), ParsingRuleStore.get(context).rules.value)
+        val captures = captures(messages.toList())
         if (captures.isEmpty()) return
 
         // goAsync() called once for the entire onReceive, not per message
@@ -40,23 +38,16 @@ class SmsReceiver : BroadcastReceiver() {
     data class Capture(val transaction: ParsedTransaction, val body: String, val sender: String, val sentAt: Long)
 
     companion object {
-        fun captures(messages: List<SmsMessage>, rules: List<ParsingRule>): List<Capture> {
+        fun captures(messages: List<SmsMessage>): List<Capture> {
             // A long SMS arrives as several parts in one broadcast; join them per sender so the
-            // parser (and the user's rules) see the whole message, not just the first 160 characters.
+            // parser sees the whole message, not just the first 160 characters.
             val joined = messages
                 .filter { it.originatingAddress != null && it.messageBody != null }
                 .groupBy { it.originatingAddress!! }
             return joined.mapNotNull { (sender, parts) ->
                 val body = parts.joinToString("") { it.messageBody!! }
-                // The user's own rules come first: they know their bank's messages best.
-                val transaction = when (val custom = CustomRules.match(rules, body)) {
-                    RuleMatch.Ignore -> return@mapNotNull null
-                    is RuleMatch.Payment -> ParsedTransaction(custom.amount, custom.payee ?: MerchantExtractor.fallbackDescription(sender))
-                    null -> {
-                        if (!SmsParser.isTransactionSms(sender, body)) return@mapNotNull null
-                        SmsParser.parse(sender, body) ?: return@mapNotNull null
-                    }
-                }
+                if (!SmsParser.isTransactionSms(sender, body)) return@mapNotNull null
+                val transaction = SmsParser.parse(sender, body) ?: return@mapNotNull null
                 Capture(transaction, body, sender, parts.minOf { it.timestampMillis })
             }
         }
@@ -97,10 +88,8 @@ class SmsReceiver : BroadcastReceiver() {
                 )
                 saved += expense.copy(id = id)
             }
-            WidgetUpdateHelper.update(context)
-            // After everything is saved and shown; a problem in either check mustn't affect it.
+            // After everything is saved and shown; a problem in the check mustn't affect it.
             saved.forEach { BudgetAlertHelper.checkAfterCapture(context, db, it.categoryId) }
-            saved.forEach { runCatching { PriceChangeAlerts.checkAfterCapture(context, db, it) } }
         }
     }
 }

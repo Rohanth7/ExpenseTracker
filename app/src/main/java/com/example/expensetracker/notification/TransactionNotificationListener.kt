@@ -9,12 +9,7 @@ import com.example.expensetracker.data.db.AppDatabase
 import com.example.expensetracker.data.db.dao.MappingHelper
 import com.example.expensetracker.data.db.entity.Expense
 import com.example.expensetracker.sms.CaptureDuplicates
-import com.example.expensetracker.sms.CustomRules
 import com.example.expensetracker.sms.ParsedTransaction
-import com.example.expensetracker.sms.ParsingRule
-import com.example.expensetracker.sms.ParsingRuleStore
-import com.example.expensetracker.sms.RuleMatch
-import com.example.expensetracker.ui.widgets.WidgetUpdateHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -42,7 +37,7 @@ class TransactionNotificationListener : NotificationListenerService() {
 
         if (title.isBlank() && body.isBlank()) return
 
-        val transaction = transaction(ParsingRuleStore.get(applicationContext).rules.value, title, body, packageName) ?: return
+        val transaction = NotificationParser.parse(title, body, packageName) ?: return
 
         serviceScope.launch {
             save(applicationContext, AppDatabase.getInstance(applicationContext), transaction, body, System.currentTimeMillis())
@@ -74,17 +69,6 @@ class TransactionNotificationListener : NotificationListenerService() {
             return kept.joinToString("\n")
         }
 
-        /**
-         * The user's message rules come first, as for SMS. They're matched against the text an
-         * expense keeps (what "Teach" starts from), then with the title, as pasted from the shade.
-         */
-        fun transaction(rules: List<ParsingRule>, title: String, body: String, packageName: String): ParsedTransaction? =
-            when (val custom = CustomRules.match(rules, body) ?: CustomRules.match(rules, "$title\n$body")) {
-                RuleMatch.Ignore -> null
-                is RuleMatch.Payment -> ParsedTransaction(custom.amount, NotificationParser.describe(packageName, title, custom.payee))
-                null -> NotificationParser.parse(title, body, packageName)
-            }
-
         suspend fun save(context: Context, db: AppDatabase, transaction: ParsedTransaction, body: String, now: Long) {
             // With no categories yet the expense is still saved, as pending (categoryId -1).
             if (CaptureDuplicates.isDuplicate(db.expenseDao(), transaction.amount, "UPI", transaction.description, body, now)) return
@@ -107,10 +91,8 @@ class TransactionNotificationListener : NotificationListenerService() {
                 context, id, transaction.amount, transaction.description,
                 QuickCategories.forNewExpense(db, mappedCategoryId)
             )
-            WidgetUpdateHelper.update(context)
-            // The expense is saved; a problem in either check mustn't affect it.
+            // The expense is saved; a problem in the check mustn't affect it.
             BudgetAlertHelper.checkAfterCapture(context, db, finalCategoryId)
-            runCatching { PriceChangeAlerts.checkAfterCapture(context, db, expense.copy(id = id)) }
         }
     }
 }

@@ -10,17 +10,15 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import com.example.expensetracker.data.db.entity.Category
 import com.example.expensetracker.data.db.entity.Expense
 import com.example.expensetracker.data.db.entity.Income
-import com.example.expensetracker.data.export.DateFilter
-import com.example.expensetracker.data.export.ExportPreset
+import com.example.expensetracker.data.period.DateFilter
+import com.example.expensetracker.data.period.DatePreset
 import com.example.expensetracker.data.period.MonthStartDay
 import com.example.expensetracker.data.preferences.PreferencesManager
 import com.example.expensetracker.data.repository.CategoryRepository
 import com.example.expensetracker.data.repository.ExpenseRepository
 import com.example.expensetracker.data.repository.IncomeRepository
 import com.example.expensetracker.data.repository.MerchantMappingRepository
-import com.example.expensetracker.data.db.AppDatabase
 import com.example.expensetracker.notification.BudgetAlertHelper
-import com.example.expensetracker.notification.PriceChangeAlerts
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -203,7 +201,7 @@ class ExpensesViewModel(
     fun setCategoryFilter(id: Long?) { _categoryFilter.value = id }
     fun setTagFilter(tag: String?) { _tagFilter.value = tag }
     fun toggleSortOrder() { _sortByAmount.value = !_sortByAmount.value }
-    fun setDateRange(start: Long, end: Long) { _dateFilter.value = DateFilter(ExportPreset.CUSTOM, start to end) }
+    fun setDateRange(start: Long, end: Long) { _dateFilter.value = DateFilter(DatePreset.CUSTOM, start to end) }
     fun setDateFilter(filter: DateFilter?) { _dateFilter.value = filter }
     fun clearDateRange() { _dateFilter.value = null }
     fun setMinAmount(amt: Double?) { _minAmount.value = amt }
@@ -261,7 +259,6 @@ class ExpensesViewModel(
                 prefs.lastManualCategoryId = categoryId; _lastManualCategoryId.value = categoryId
             }
             alertIfOverBudget(categoryId)
-            alertIfPriceChanged(expense.copy(id = id))
         }
     }
 
@@ -277,9 +274,8 @@ class ExpensesViewModel(
     fun duplicateExpense(original: Expense, amount: Double, description: String, categoryId: Long, date: Long, tags: String, paymentMethod: String, saveEdits: Boolean) = viewModelScope.launch {
         if (saveEdits) saveEdit(original, amount, description, categoryId, date, tags, paymentMethod)
         val copy = original.duplicateWithEdits(amount, description, categoryId, tags, paymentMethod, System.currentTimeMillis())
-        val id = expenseRepo.insert(copy)
+        expenseRepo.insert(copy)
         alertIfOverBudget(categoryId)
-        alertIfPriceChanged(copy.copy(id = id))
     }
 
     fun updateExpense(expense: Expense, amount: Double, description: String, categoryId: Long, date: Long, tags: String = "", paymentMethod: String = expense.paymentMethod) = viewModelScope.launch {
@@ -298,11 +294,6 @@ class ExpensesViewModel(
     private suspend fun alertIfOverBudget(categoryId: Long) {
         if (categoryId != -1L && prefs.budgetAlertsEnabled)
             BudgetAlertHelper.checkAndNotify(appContext, categoryId, categoryRepo, expenseRepo, prefs.budgetAlertThreshold)
-    }
-
-    /** A new expense may be a subscription's new price (edits are checked by [ExpenseRepository.update]). Never fails the add. */
-    private suspend fun alertIfPriceChanged(expense: Expense) {
-        runCatching { PriceChangeAlerts.checkAfterCapture(appContext, AppDatabase.getInstance(appContext), expense) }
     }
 
     fun deleteExpense(expense: Expense) = viewModelScope.launch {

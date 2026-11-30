@@ -31,8 +31,8 @@ import com.example.expensetracker.data.budget.Budgets
 import com.example.expensetracker.data.db.entity.Category
 import com.example.expensetracker.data.db.entity.Expense
 import com.example.expensetracker.data.db.entity.Income
-import com.example.expensetracker.data.export.DateFilter
-import com.example.expensetracker.data.export.ExportPreset
+import com.example.expensetracker.data.period.DateFilter
+import com.example.expensetracker.data.period.DatePreset
 import com.example.expensetracker.data.period.BudgetPeriod
 import com.example.expensetracker.ui.components.*
 import com.example.expensetracker.ui.mascot.LocalMascotEnabled
@@ -85,7 +85,7 @@ fun ExpensesScreen(
     val lastManualCategoryId by viewModel.lastManualCategoryId.collectAsState()
     val incomes by viewModel.incomes.collectAsState()
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
-    // Which type the add dialog starts on: the list on show, or Expense for the widget's "+".
+    // Which type the add dialog starts on: the list on show, or Expense for the "+" button.
     var addAsIncome by rememberSaveable { mutableStateOf(false) }
     var editingExpense by rememberSaveableItem(expenses) { it.id }
     var expenseToDelete by rememberSaveableItem(expenses) { it.id }
@@ -94,7 +94,7 @@ fun ExpensesScreen(
     var showBulkCategorize by rememberSaveable { mutableStateOf(false) }
     var confirmBulkDelete by rememberSaveable { mutableStateOf(false) }
     var showAdvancedFilters by rememberSaveable { mutableStateOf(false) }
-    // The widget's "+": a one-shot request, consumed here so it can't fire twice. It replaces any
+    // The "+" button: a one-shot request, consumed here so it can't fire twice. It replaces any
     // dialog left open (Edit, Delete, filters) or selection, so two dialogs never stack.
     LaunchedEffect(openAdd) {
         if (openAdd) {
@@ -536,10 +536,10 @@ private fun AdvancedFiltersSheet(
     // An inverted range hid every expense without a word.
     val inverted = minValue != null && maxValue != null && minValue > 0 && maxValue > 0 && minValue > maxValue
     // Dates: ALL means no date filter. A preset stays a preset ("This month" moves on with the month).
-    var preset by rememberSaveable { mutableStateOf(dateFilter?.preset ?: ExportPreset.ALL) }
+    var preset by rememberSaveable { mutableStateOf(dateFilter?.preset ?: DatePreset.ALL) }
     var custom by rememberSaveable { mutableStateOf(dateFilter?.custom) }
     val valid = minValue != null && maxValue != null && !inverted &&
-        (preset != ExportPreset.CUSTOM || custom != null)
+        (preset != DatePreset.CUSTOM || custom != null)
 
     MSheet(onDismiss) {
         SheetTitle("Advanced Filters")
@@ -575,7 +575,7 @@ private fun AdvancedFiltersSheet(
         PrimaryButton("Apply", enabled = valid, onClick = {
             // "This month" and "Last month" are budget months, like the Overview.
             onConfirm(minValue?.takeIf { it > 0 }, maxValue?.takeIf { it > 0 },
-                if (preset == ExportPreset.ALL) null else DateFilter(preset, custom.takeIf { preset == ExportPreset.CUSTOM }))
+                if (preset == DatePreset.ALL) null else DateFilter(preset, custom.takeIf { preset == DatePreset.CUSTOM }))
         })
         UnderButtonAction("Clear", Pink) { minText = ""; maxText = ""; onConfirm(null, null, null) }
     }

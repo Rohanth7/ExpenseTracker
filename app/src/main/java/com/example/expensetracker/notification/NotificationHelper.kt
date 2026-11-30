@@ -15,7 +15,7 @@ import com.example.expensetracker.MainActivity
 object NotificationHelper {
     const val CHANNEL_ID = "expense_categorization"
     const val EXTRA_EXPENSE_ID = "expense_id"
-    /** Each feature posts with its own tag, so ids from different features can't replace each other (as in PriceChangeAlerts). */
+    /** Each feature posts with its own tag, so ids from different features can't replace each other. */
     const val TAG = "capture"
 
     fun createChannel(context: Context) {

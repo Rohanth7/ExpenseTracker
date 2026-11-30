@@ -16,8 +16,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.expensetracker.data.db.AppDatabase
 import com.example.expensetracker.data.db.entity.Category
 import com.example.expensetracker.data.db.entity.Expense
-import com.example.expensetracker.data.export.DateFilter
-import com.example.expensetracker.data.export.ExportPreset
+import com.example.expensetracker.data.period.DateFilter
+import com.example.expensetracker.data.period.DatePreset
 import com.example.expensetracker.data.preferences.PreferencesManager
 import com.example.expensetracker.data.repository.CategoryRepository
 import com.example.expensetracker.data.repository.ExpenseRepository
@@ -77,7 +77,7 @@ class ExpensesFiltersTest {
 
     /** B-10: the ✕ took the sort toggle's place while a search, amount or date filter was on. */
     @Test fun sortStaysReachableWhileSearchingOrFiltering() {
-        compose.runOnUiThread { vm.setSearchQuery("C"); vm.setMinAmount(100.0); vm.setDateFilter(DateFilter(ExportPreset.THIS_MONTH)) }
+        compose.runOnUiThread { vm.setSearchQuery("C"); vm.setMinAmount(100.0); vm.setDateFilter(DateFilter(DatePreset.THIS_MONTH)) }
         compose.onNodeWithContentDescription("Sort by amount").performClick()
         compose.waitUntil(5_000) { vm.sortByAmount.value }
         compose.onNodeWithContentDescription("Sort by date").assertExists()

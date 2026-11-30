@@ -32,12 +32,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
 import com.example.expensetracker.LaunchAction
 import com.example.expensetracker.data.backup.BackupManager
 import com.example.expensetracker.data.db.AppDatabase
@@ -68,9 +66,6 @@ import com.example.expensetracker.ui.screens.statistics.StatisticsScreen
 import com.example.expensetracker.ui.screens.subscriptions.SubscriptionsScreen
 import com.example.expensetracker.ui.screens.subscriptions.SubscriptionsViewModel
 import com.example.expensetracker.ui.screens.statistics.StatisticsViewModel
-import com.example.expensetracker.ui.screens.rules.MessageRulesScreen
-import com.example.expensetracker.ui.screens.rules.MessageRulesViewModel
-import com.example.expensetracker.ui.screens.rules.TeachMessageScreen
 import kotlinx.coroutines.flow.first
 
 sealed class Screen(val route: String, val label: String, val pattern: String = route) {
@@ -83,10 +78,6 @@ sealed class Screen(val route: String, val label: String, val pattern: String = 
     object Subscriptions : Screen("subscriptions", "Subscriptions")
     object Categorize : Screen("categorize", "Categorize", "categorize/{expenseId}") {
         fun createRoute(expenseId: Long) = "categorize/$expenseId"
-    }
-    object MessageRules : Screen("message_rules", "Message rules")
-    object TeachMessage : Screen("teach_message", "Teach a message", "teach_message?expenseId={expenseId}") {
-        fun createRoute(expenseId: Long? = null) = if (expenseId == null) "teach_message" else "teach_message?expenseId=$expenseId"
     }
 }
 
@@ -154,7 +145,7 @@ fun AppNavGraph(launchAction: LaunchAction? = null, onLaunchHandled: () -> Unit 
     val backupManager = remember { BackupManager(context.applicationContext) }
 
     val navController = rememberNavController()
-    // The widget's "+", waiting for the Expenses screen to open its add dialog. Saveable only so a
+    // The "+" button, waiting for the Expenses screen to open its add dialog. Saveable only so a
     // rotation in the moment between the tap and the dialog opening doesn't lose the request; the
     // open dialog itself closes on rotation, as every dialog in the app does.
     var quickAddRequested by rememberSaveable { mutableStateOf(false) }
@@ -187,10 +178,6 @@ fun AppNavGraph(launchAction: LaunchAction? = null, onLaunchHandled: () -> Unit 
         navController.currentBackStackEntryFlow.first()
         when (launchAction) {
             is LaunchAction.Categorize -> navController.navigate(Screen.Categorize.createRoute(launchAction.expenseId))
-            LaunchAction.QuickAdd -> openQuickAdd()
-            LaunchAction.OpenSubscriptions -> navController.navigate(Screen.Subscriptions.route) {
-                popUpTo(navController.graph.findStartDestination().id)
-            }
         }
         onLaunchHandled()
     }
@@ -263,7 +250,7 @@ fun AppNavGraph(launchAction: LaunchAction? = null, onLaunchHandled: () -> Unit 
                     viewModel = vm,
                     onMonthClick = { start, end ->
                         expensesRangeRequest = start to end
-                        // Back to the list itself, as for the widget's "+" above.
+                        // Back to the list itself, as for the "+" button above.
                         navController.navigateToTab(Screen.Expenses.route)
                         navController.popBackStack(Screen.Expenses.pattern, inclusive = false)
                     }
@@ -278,7 +265,6 @@ fun AppNavGraph(launchAction: LaunchAction? = null, onLaunchHandled: () -> Unit 
                     SettingsScreen(
                         viewModel = vm, home = home,
                         onBack = { navController.popBackStack() },
-                        onOpenMessageRules = { navController.navigate(Screen.MessageRules.route) },
                         onOpenCategories = { navController.navigate(Screen.Categories.route) },
                         onOpenSubscriptions = { navController.navigate(Screen.Subscriptions.route) },
                     )
@@ -299,23 +285,7 @@ fun AppNavGraph(launchAction: LaunchAction? = null, onLaunchHandled: () -> Unit 
                     expenseId = expenseId,
                     viewModel = vm,
                     onDone = { navController.popBackStack() },
-                    onBack = { navController.popBackStack() },
-                    onTeach = { id -> navController.navigate(Screen.TeachMessage.createRoute(id)) }
-                )
-            }
-            composable(Screen.MessageRules.route) {
-                val vm: MessageRulesViewModel = viewModel(factory = MessageRulesViewModel.factory(context.applicationContext, expenseRepo))
-                MessageRulesScreen(vm, onTeach = { navController.navigate(Screen.TeachMessage.createRoute()) }, onBack = { navController.popBackStack() })
-            }
-            composable(
-                Screen.TeachMessage.pattern,
-                arguments = listOf(navArgument("expenseId") { type = NavType.StringType; nullable = true; defaultValue = null })
-            ) { entry ->
-                // A fresh view model per screen, so one teaching session doesn't carry into the next.
-                val vm: MessageRulesViewModel = viewModel(viewModelStoreOwner = entry, factory = MessageRulesViewModel.factory(context.applicationContext, expenseRepo))
-                TeachMessageScreen(
-                    vm, expenseId = entry.arguments?.getString("expenseId")?.toLongOrNull(),
-                    onDone = { navController.popBackStack() }, onBack = { navController.popBackStack() }
+                    onBack = { navController.popBackStack() }
                 )
             }
         }

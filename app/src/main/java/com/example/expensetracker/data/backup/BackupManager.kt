@@ -3,12 +3,8 @@ package com.example.expensetracker.data.backup
 import android.content.Context
 import android.net.Uri
 import androidx.room.withTransaction
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.ExistingWorkPolicy
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.Operation
 import androidx.work.WorkManager
-import com.example.expensetracker.data.backup.worker.AutoBackupWorker
 import com.example.expensetracker.data.db.AppDatabase
 import com.example.expensetracker.data.period.MonthStartDay
 import com.example.expensetracker.data.period.OverspentDay
@@ -17,9 +13,7 @@ import com.example.expensetracker.data.recurring.BillMonth
 import com.example.expensetracker.data.recurring.RecurringManager
 import com.example.expensetracker.notification.BillReminderHelper
 import com.example.expensetracker.notification.BudgetAlertHelper
-import com.example.expensetracker.notification.PriceChangeAlerts
 import com.example.expensetracker.sms.ParsingRuleStore
-import com.example.expensetracker.ui.widgets.WidgetUpdateHelper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -27,7 +21,6 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.util.Calendar
-import java.util.concurrent.TimeUnit
 
 /** [database] and [preferences] can be swapped out in tests; the app uses the real ones. */
 class BackupManager(
@@ -40,29 +33,13 @@ class BackupManager(
     private val prefs get() = preferences?.invoke() ?: PreferencesManager(context)
     private val rules get() = ruleStore?.invoke() ?: ParsingRuleStore.get(context)
 
-    fun scheduleAutoBackup() {
-        val request = PeriodicWorkRequestBuilder<AutoBackupWorker>(24, TimeUnit.HOURS)
-            .setInitialDelay(1, TimeUnit.HOURS) // Don't run immediately on app open
-            .addTag("auto_backup")
-            .build()
-
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            "daily_backup",
-            ExistingPeriodicWorkPolicy.KEEP,
-            request
-        )
-    }
-
-    fun cancelAutoBackup() {
-        WorkManager.getInstance(context).cancelUniqueWork("daily_backup")
-    }
-
-    /** Runs the Drive backup once, now. */
-    fun backUpNow() {
-        WorkManager.getInstance(context).enqueueUniqueWork(
-            "backup_now", ExistingWorkPolicy.REPLACE,
-            OneTimeWorkRequestBuilder<AutoBackupWorker>().build()
-        )
+    /**
+     * Automatic backup moved to Pro. A phone upgrading from a build that had it may still have the
+     * daily job queued, and its worker class is gone: cancel the job and turn the setting off.
+     */
+    fun cancelAutoBackup(): Operation {
+        prefs.autoBackupEnabled = false
+        return WorkManager.getInstance(context).cancelUniqueWork("daily_backup")
     }
 
     /** Everything a restore needs. (Not in a transaction: Room's Flow reads can deadlock inside one.) */
@@ -137,10 +114,11 @@ class BackupManager(
             db.categoryDao().deleteMerchantMappingsForMissingCategories()
             db.categoryDao().clearMissingTemplateCategories()
         }
-        // What the phone remembered about the data it had: alerts already sent this month and
-        // price changes already alerted. A dismissed subscription stays dismissed: that is the
-        // user's decision about a payee, not a fact about the data ("Reset everything" clears it).
-        PriceChangeAlerts.forgetAlerts(context)
+        // What the phone remembered about the data it had: alerts already sent this month, and
+        // price changes alerted by builds that had price-change alerts. A dismissed subscription
+        // stays dismissed: that is the user's decision about a payee, not a fact about the data
+        // ("Reset everything" clears it).
+        context.getSharedPreferences("price_alert_prefs", Context.MODE_PRIVATE).edit().clear().commit()
         BudgetAlertHelper.forgetAlerts(context)
         // Else a restore into an overspent month would carry on from the old day: sad at once, not pleading.
         OverspentDay(prefs.overspentDays).forget()
@@ -172,8 +150,6 @@ class BackupManager(
         if (data.recurringIncomes != null) bestEffort { RecurringManager.applyRecurringIncome(db, Calendar.getInstance()) }
         // Screens follow the month start live; tests use their own prefs and leave the app's alone.
         if (preferences == null) MonthStartDay.reload(context)
-        // Best effort: the data is already restored, so a widget that can't refresh mustn't fail it.
-        if (database == null) runCatching { WidgetUpdateHelper.update(context) }
     }
 
     suspend fun exportToUri(uri: Uri, data: BackupData): Boolean = withContext(Dispatchers.IO) {

@@ -35,7 +35,7 @@ class SmsCaptureTest {
     }
 
     private fun capture(now: Long) = runBlocking {
-        val captures = SmsReceiver.captures(listOf(message), emptyList())
+        val captures = SmsReceiver.captures(listOf(message))
         SmsReceiver.save(context, db, captures, now)
         db.expenseDao().getAll().first().single()
     }

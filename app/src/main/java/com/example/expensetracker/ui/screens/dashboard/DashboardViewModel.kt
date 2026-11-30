@@ -31,7 +31,6 @@ import com.example.expensetracker.data.repository.SavingsGoalRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import com.example.expensetracker.ui.widgets.WidgetUpdateHelper
 import java.util.Calendar
 
 data class CategorySummary(
@@ -234,10 +233,9 @@ class DashboardViewModel(
     // Off the main thread: subscription detection goes through the whole history.
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DashboardUiState())
 
-    /** The Overview follows it through [PreferencesManager.monthlyIncomeFlow]; the widget needs telling. */
+    /** The Overview follows it through [PreferencesManager.monthlyIncomeFlow]. */
     fun setExpectedIncome(value: Double) {
         prefs.monthlyIncome = value
-        viewModelScope.launch { WidgetUpdateHelper.update(context) }
     }
 
     fun goToPreviousMonth() { _monthOffset.value-- }

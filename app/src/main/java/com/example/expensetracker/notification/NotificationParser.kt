@@ -131,8 +131,8 @@ object NotificationParser {
         return lines.firstNotNullOfOrNull { MerchantExtractor.extract(it) }
     }
 
-    /** "GPay → Swiggy": the app's name, then [payee] if known (also for a message rule's payee). */
-    fun describe(packageName: String, title: String, payee: String?, body: String = ""): String {
+    /** "GPay → Swiggy": the app's name, then [payee] if known. */
+    private fun describe(packageName: String, title: String, payee: String?, body: String = ""): String {
         val appName = when (packageName) {
             "com.google.android.apps.nbu.paisa.user" -> "GPay"
             "com.phonepe.app" -> "PhonePe"

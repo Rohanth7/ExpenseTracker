@@ -44,11 +44,7 @@ import com.example.expensetracker.ui.mascot.MascotMood
 import com.example.expensetracker.ui.mascot.MascotNote
 import java.util.concurrent.TimeUnit
 import com.example.expensetracker.data.backup.BackupData
-import com.example.expensetracker.data.export.ExportPreset
 import com.example.expensetracker.data.period.BudgetPeriod
-import com.example.expensetracker.ui.components.DatePresetOptions
-import com.example.expensetracker.data.period.MonthStartDay
-import com.example.expensetracker.data.export.ExportRange
 import androidx.fragment.app.FragmentActivity
 import com.example.expensetracker.security.AppLock
 import com.example.expensetracker.ui.util.BiometricUtil
@@ -71,11 +67,9 @@ fun SettingsScreen(
     viewModel: SettingsViewModel,
     home: SettingsHome = SettingsHome.Settings,
     onBack: () -> Unit = {},
-    onOpenMessageRules: () -> Unit = {},
     onOpenCategories: () -> Unit = {},
     onOpenSubscriptions: () -> Unit = {},
 ) {
-    val ruleCount = com.example.expensetracker.sms.ParsingRuleStore.get(LocalContext.current).rules.collectAsState().value.size
     val categories by viewModel.categories.collectAsState()
     val bills by viewModel.bills.collectAsState()
     val loans by viewModel.loans.collectAsState()
@@ -84,13 +78,10 @@ fun SettingsScreen(
     val recurringIncomes by viewModel.recurringIncomes.collectAsState()
     val privacyMode by viewModel.privacyMode.collectAsState()
     val biometricLockEnabled by viewModel.biometricLockEnabled.collectAsState()
-    val widgetEnabled by viewModel.widgetEnabled.collectAsState()
     val mascotEnabled = LocalMascotEnabled.current
-    val autoBackupEnabled by viewModel.autoBackupEnabled.collectAsState()
     val driveConnected by viewModel.driveConnected.collectAsState()
     val driveAccountEmail by viewModel.driveAccountEmail.collectAsState()
     val budgetAlertsEnabled by viewModel.budgetAlertsEnabled.collectAsState()
-    val priceAlertsEnabled by viewModel.priceAlertsEnabled.collectAsState()
     val budgetAlertThreshold by viewModel.budgetAlertThreshold.collectAsState()
     val weekStartsOnMonday by viewModel.weekStartsOnMonday.collectAsState()
     val monthStartDay by viewModel.monthStartDay.collectAsState()
@@ -115,11 +106,6 @@ fun SettingsScreen(
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         uri?.let { viewModel.exportTo(it) }
-    }
-    // The chosen range has to outlive the file picker, which can outlive the app's process.
-    var pendingCsvRange by rememberSaveable { mutableStateOf<Pair<Long, Long>?>(null) }
-    val csvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-        uri?.let { viewModel.exportCsvTo(it, pendingCsvRange) }
     }
     val tracking = rememberTrackingStatus()
     val smsPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -183,8 +169,6 @@ fun SettingsScreen(
                 tracking = tracking.status,
                 onFixSms = { smsPermissionLauncher.launch(Manifest.permission.RECEIVE_SMS) },
                 onFixNotifications = { NotificationAccessUtil.openSettings(context) },
-                ruleCount = ruleCount,
-                onOpenMessageRules = onOpenMessageRules,
                 modifier = Modifier.padding(padding),
                 onNavigate = { currentPage = it }
             )
@@ -202,31 +186,26 @@ fun SettingsScreen(
             )
             SettingsPage.Cloud -> CloudSubPage(
                 driveConnected = driveConnected, driveAccountEmail = driveAccountEmail,
-                autoBackupEnabled = autoBackupEnabled,
                 driveBusy = viewModel.driveBusy,
                 modifier = Modifier.padding(padding),
                 onBack = { currentPage = null },
                 onBackUpNow = { viewModel.backUpToDriveNow() },
                 onRestoreFromDrive = { viewModel.restoreFromDrive() },
                 onConnectDrive = { driveSignInLauncher.launch(driveSignInClient.signInIntent) },
-                onDisconnectDrive = { driveSignInClient.signOut(); viewModel.disconnectDrive() },
-                onSetAutoBackup = { viewModel.setAutoBackupEnabled(it) }
+                onDisconnectDrive = { driveSignInClient.signOut(); viewModel.disconnectDrive() }
             )
             SettingsPage.Preferences -> PreferencesSubPage(
                 budgetAlertsEnabled = budgetAlertsEnabled,
                 budgetAlertThreshold = budgetAlertThreshold,
-                priceAlertsEnabled = priceAlertsEnabled,
                 weekStartsOnMonday = weekStartsOnMonday,
                 monthStartDay = monthStartDay,
                 privacyMode = privacyMode,
                 biometricLockEnabled = biometricLockEnabled,
-                widgetEnabled = widgetEnabled,
                 mascotEnabled = mascotEnabled,
                 modifier = Modifier.padding(padding),
                 onBack = { currentPage = null },
                 onSetBudgetAlerts = { viewModel.setBudgetAlertsEnabled(it) },
                 onSetBudgetThreshold = { viewModel.setBudgetAlertThreshold(it) },
-                onSetPriceAlerts = { viewModel.setPriceAlertsEnabled(it) },
                 onSetWeekStart = { viewModel.setWeekStartsOnMonday(it) },
                 onSetMonthStart = { viewModel.setMonthStartDay(it) },
                 onSetPrivacyMode = { viewModel.setPrivacyMode(it) },
@@ -244,7 +223,6 @@ fun SettingsScreen(
                         )
                     }
                 },
-                onSetWidget = { viewModel.setWidgetEnabled(it) },
                 onSetMascot = { viewModel.setMascotEnabled(it) }
             )
             SettingsPage.Data -> DataSubPage(
@@ -252,10 +230,6 @@ fun SettingsScreen(
                 onBack = { currentPage = null },
                 onExport = { exportLauncher.launch("thriftpot-backup-${java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date())}.json") },
                 onImport = { importLauncher.launch(arrayOf("application/json", "*/*")) },
-                onExportCsv = { preset, range, monthStartDay ->
-                    pendingCsvRange = range
-                    csvLauncher.launch(ExportRange.fileName(preset, range, monthStartDay))
-                },
                 showMockData = isDebugBuild(context),
                 onMockData = { viewModel.loadMockData() },
                 onReset = { viewModel.resetAll() }
@@ -352,8 +326,6 @@ private fun SettingsMainMenu(
     tracking: TrackingStatus,
     onFixSms: () -> Unit,
     onFixNotifications: () -> Unit,
-    ruleCount: Int,
-    onOpenMessageRules: () -> Unit,
     modifier: Modifier = Modifier,
     onNavigate: (SettingsPage) -> Unit
 ) {
@@ -365,17 +337,11 @@ private fun SettingsMainMenu(
         item { AutoTrackingCard(tracking, onFixSms, onFixNotifications) }
         item {
             MCard(Modifier.padding(top = 10.dp), padding = RowCardPadding) {
-                MenuRow(
-                    "Message rules",
-                    if (ruleCount == 0) "Teach Thriftpot a message it reads wrong" else "$ruleCount rule${if (ruleCount == 1) "" else "s"} you've taught",
-                    onOpenMessageRules
-                )
-                RowDivider()
                 MenuRow("Categories & tags", "${categories.size} ${if (categories.size != 1) "categories" else "category"}", onOpenCategories)
                 RowDivider()
                 MenuRow("Cloud Backup", if (driveConnected) driveAccountEmail else "Not connected", onClick = { onNavigate(SettingsPage.Cloud) })
                 RowDivider()
-                MenuRow("Preferences", "Alerts, privacy, widget, week start", onClick = { onNavigate(SettingsPage.Preferences) })
+                MenuRow("Preferences", "Alerts, privacy, week start", onClick = { onNavigate(SettingsPage.Preferences) })
                 RowDivider()
                 MenuRow("Data & Backup", "Export, import, reset all data", onClick = { onNavigate(SettingsPage.Data) })
             }
@@ -426,10 +392,10 @@ private fun AutoTrackingCard(tracking: TrackingStatus, onFixSms: () -> Unit, onF
 
 @Composable
 private fun CloudSubPage(
-    driveConnected: Boolean, driveAccountEmail: String, autoBackupEnabled: Boolean, driveBusy: Boolean,
+    driveConnected: Boolean, driveAccountEmail: String, driveBusy: Boolean,
     modifier: Modifier = Modifier, onBack: () -> Unit,
     onBackUpNow: () -> Unit, onRestoreFromDrive: () -> Unit,
-    onConnectDrive: () -> Unit, onDisconnectDrive: () -> Unit, onSetAutoBackup: (Boolean) -> Unit
+    onConnectDrive: () -> Unit, onDisconnectDrive: () -> Unit
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize().background(Canvas),
@@ -447,8 +413,6 @@ private fun CloudSubPage(
                         }
                         TextAction("Disconnect", onDisconnectDrive, color = Pink)
                     }
-                    RowDivider()
-                    ToggleRow("Automatic Cloud Backup", "Daily backup to a private app folder in your Drive", autoBackupEnabled, onSetAutoBackup)
                     RowDivider()
                     MenuRow("Back up now", if (driveBusy) "Working…" else "Save everything to Drive", onClick = { if (!driveBusy) onBackUpNow() })
                     RowDivider()
@@ -476,13 +440,13 @@ private fun CloudSubPage(
 
 @Composable
 private fun PreferencesSubPage(
-    budgetAlertsEnabled: Boolean, budgetAlertThreshold: Int, priceAlertsEnabled: Boolean,
-    weekStartsOnMonday: Boolean, monthStartDay: Int, privacyMode: Boolean, biometricLockEnabled: Boolean, widgetEnabled: Boolean,
+    budgetAlertsEnabled: Boolean, budgetAlertThreshold: Int,
+    weekStartsOnMonday: Boolean, monthStartDay: Int, privacyMode: Boolean, biometricLockEnabled: Boolean,
     mascotEnabled: Boolean,
     modifier: Modifier = Modifier, onBack: () -> Unit,
-    onSetBudgetAlerts: (Boolean) -> Unit, onSetBudgetThreshold: (Int) -> Unit, onSetPriceAlerts: (Boolean) -> Unit,
+    onSetBudgetAlerts: (Boolean) -> Unit, onSetBudgetThreshold: (Int) -> Unit,
     onSetWeekStart: (Boolean) -> Unit, onSetMonthStart: (Int) -> Unit, onSetPrivacyMode: (Boolean) -> Unit,
-    onSetBiometricLock: (Boolean) -> Unit, onSetWidget: (Boolean) -> Unit, onSetMascot: (Boolean) -> Unit
+    onSetBiometricLock: (Boolean) -> Unit, onSetMascot: (Boolean) -> Unit
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize().background(Canvas),
@@ -512,8 +476,6 @@ private fun PreferencesSubPage(
                         }
                     }
                 }
-                RowDivider()
-                ToggleRow("Subscription price alerts", "Tell me when a subscription's price changes", priceAlertsEnabled, onSetPriceAlerts)
             }
         }
         item {
@@ -544,8 +506,6 @@ private fun PreferencesSubPage(
                     onSetMonthStart(it); showMonthStart = false
                 }
                 RowDivider()
-                ToggleRow("Home Screen Widget", "Show progress on home screen", widgetEnabled, onSetWidget)
-                RowDivider()
                 ToggleRow("Show the pot", "Her face and her tips on Home and beside your budgets", mascotEnabled, onSetMascot)
             }
         }
@@ -563,11 +523,10 @@ private fun PreferencesSubPage(
 @Composable
 private fun DataSubPage(
     modifier: Modifier = Modifier, onBack: () -> Unit,
-    onExport: () -> Unit, onImport: () -> Unit, onExportCsv: (ExportPreset, Pair<Long, Long>?, Int) -> Unit,
+    onExport: () -> Unit, onImport: () -> Unit,
     showMockData: Boolean, onMockData: () -> Unit, onReset: () -> Unit
 ) {
     var showMockDataDialog by rememberSaveable { mutableStateOf(false) }
-    var showCsvDialog by rememberSaveable { mutableStateOf(false) }
     var showResetDialog by rememberSaveable { mutableStateOf(false) }
 
     LazyColumn(
@@ -579,8 +538,6 @@ private fun DataSubPage(
             SectionLabel("Backup")
             MCard(padding = RowCardPadding) {
                 MenuRow("Export backup", "Save everything to a file", onExport)
-                RowDivider()
-                MenuRow("Export CSV", "Expenses and income for Excel or Google Sheets", onClick = { showCsvDialog = true })
                 RowDivider()
                 MenuRow("Restore from backup", "Replace all data with a backup file", onImport)
             }
@@ -611,12 +568,6 @@ private fun DataSubPage(
         }
     }
 
-    if (showCsvDialog) {
-        CsvExportDialog(
-            onDismiss = { showCsvDialog = false },
-            onExport = { preset, range, monthStartDay -> showCsvDialog = false; onExportCsv(preset, range, monthStartDay) }
-        )
-    }
     if (showMockDataDialog) {
         AppAlertDialog(onDismissRequest = { showMockDataDialog = false }, containerColor = Paper, titleContentColor = Ink, textContentColor = Muted,
             title = { Text("Load mock data?") },
@@ -627,7 +578,7 @@ private fun DataSubPage(
     if (showResetDialog) {
         AppAlertDialog(onDismissRequest = { showResetDialog = false }, containerColor = Paper, titleContentColor = Ink, textContentColor = Muted,
             title = { Text("Reset everything?") },
-            text = { Text("This permanently deletes all expenses, income, categories, bills, loans, savings goals and message rules on this phone. Auto backup is turned off, so your backups keep your data. App Lock, privacy mode and Google Drive stay as they are.") },
+            text = { Text("This permanently deletes all expenses, income, categories, bills, loans and savings goals on this phone. Backups you saved to a file or Google Drive aren't touched. App Lock, privacy mode and Google Drive stay as they are.") },
             confirmButton = { TextButton(onClick = { onReset(); showResetDialog = false }) { Text("Delete all", color = Pink) } },
             dismissButton = { TextButton(onClick = { showResetDialog = false }) { Text("Cancel", color = Muted) } })
     }
@@ -642,34 +593,4 @@ private fun ToggleRow(title: String, subtitle: String, checked: Boolean, onCheck
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange, colors = switchColors())
     }
-}
-
-/** Pick what to export: a preset range, or any dates with the date-range picker. */
-@Composable
-private fun CsvExportDialog(onDismiss: () -> Unit, onExport: (ExportPreset, Pair<Long, Long>?, monthStartDay: Int) -> Unit) {
-    var preset by rememberSaveable { mutableStateOf(ExportPreset.THIS_MONTH) }
-    var custom by rememberSaveable { mutableStateOf<Pair<Long, Long>?>(null) }
-    val context = LocalContext.current
-
-    AppAlertDialog(
-        onDismissRequest = onDismiss, containerColor = Paper, titleContentColor = Ink, textContentColor = Muted,
-        title = { Text("Export CSV") },
-        text = {
-            Column {
-                DatePresetOptions(preset, custom, pickerTitle = "Dates to export") { p, c ->
-                    preset = p; custom = c
-                }
-                Text("Expenses and income, with date, amount, payee, category, payment method and tags.", fontSize = 13.sp, color = Muted,
-                    modifier = Modifier.padding(top = 8.dp))
-            }
-        },
-        confirmButton = {
-            val ready = preset != ExportPreset.CUSTOM || custom != null
-            TextButton(enabled = ready, onClick = {
-                val monthStartDay = MonthStartDay.get(context)
-                onExport(preset, ExportRange.forPreset(preset, System.currentTimeMillis(), custom, monthStartDay), monthStartDay)
-            }) { Text("Export", color = if (ready) Gold else Muted) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = Muted) } }
-    )
 }

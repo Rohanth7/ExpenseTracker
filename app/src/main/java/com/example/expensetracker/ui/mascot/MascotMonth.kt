@@ -4,8 +4,7 @@ import com.example.expensetracker.data.budget.Budget
 import com.example.expensetracker.data.period.BudgetPeriod
 
 /**
- * The current budget month as she sees it, from the figures Home shows. Home and the widget both
- * build it here, so they always show the same face.
+ * The current budget month as she sees it, from the figures Home shows.
  *
  * @param stillDue bills plus EMIs still due this month
  * @param now the moment it is computed for; only its day matters

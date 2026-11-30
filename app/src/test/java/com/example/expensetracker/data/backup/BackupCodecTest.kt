@@ -84,7 +84,7 @@ class BackupCodecTest {
         val data = ok(v1)
         assertEquals(1, data.version)
         assertEquals(null, data.bills)
-        assertEquals(listOf("bills", "loans", "savings goals", "learned categories", "message rules", "income records", "recurring income"), data.missingSections)
+        assertEquals(listOf("bills", "loans", "savings goals", "learned categories", "income records", "recurring income"), data.missingSections)
     }
 
     @Test fun `backup from a newer app version is refused`() {
@@ -194,7 +194,7 @@ class BackupCodecTest {
             $loan,"tenureMonths":1,"dueDayOfMonth":31}],$bill,"dueDayOfMonth":31,"reminderDays":14}]"""))
     }
 
-    @Test fun `an automatic backup never replaces one with records by an empty phone's`() {
+    @Test fun `an empty phone's backup never replaces one with records without asking`() {
         val withRecords = BackupCodec.toJson(BackupData(categories = emptyList(), expenses = listOf(Expense(amount = 1.0, description = "Tea", date = 1))))
         val reset = BackupData(categories = listOf(Category(id = 1, name = "Food")), expenses = emptyList(), bills = emptyList())
         assertFalse(reset.hasRecords)
