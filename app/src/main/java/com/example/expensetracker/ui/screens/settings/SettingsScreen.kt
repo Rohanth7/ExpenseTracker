@@ -67,11 +67,9 @@ fun SettingsScreen(
     viewModel: SettingsViewModel,
     home: SettingsHome = SettingsHome.Settings,
     onBack: () -> Unit = {},
-    onOpenMessageRules: () -> Unit = {},
     onOpenCategories: () -> Unit = {},
     onOpenSubscriptions: () -> Unit = {},
 ) {
-    val ruleCount = com.example.expensetracker.sms.ParsingRuleStore.get(LocalContext.current).rules.collectAsState().value.size
     val categories by viewModel.categories.collectAsState()
     val bills by viewModel.bills.collectAsState()
     val loans by viewModel.loans.collectAsState()
@@ -174,8 +172,6 @@ fun SettingsScreen(
                 tracking = tracking.status,
                 onFixSms = { smsPermissionLauncher.launch(Manifest.permission.RECEIVE_SMS) },
                 onFixNotifications = { NotificationAccessUtil.openSettings(context) },
-                ruleCount = ruleCount,
-                onOpenMessageRules = onOpenMessageRules,
                 modifier = Modifier.padding(padding),
                 onNavigate = { currentPage = it }
             )
@@ -339,8 +335,6 @@ private fun SettingsMainMenu(
     tracking: TrackingStatus,
     onFixSms: () -> Unit,
     onFixNotifications: () -> Unit,
-    ruleCount: Int,
-    onOpenMessageRules: () -> Unit,
     modifier: Modifier = Modifier,
     onNavigate: (SettingsPage) -> Unit
 ) {
@@ -352,12 +346,6 @@ private fun SettingsMainMenu(
         item { AutoTrackingCard(tracking, onFixSms, onFixNotifications) }
         item {
             MCard(Modifier.padding(top = 10.dp), padding = RowCardPadding) {
-                MenuRow(
-                    "Message rules",
-                    if (ruleCount == 0) "Teach Thriftpot a message it reads wrong" else "$ruleCount rule${if (ruleCount == 1) "" else "s"} you've taught",
-                    onOpenMessageRules
-                )
-                RowDivider()
                 MenuRow("Categories & tags", "${categories.size} ${if (categories.size != 1) "categories" else "category"}", onOpenCategories)
                 RowDivider()
                 MenuRow("Cloud Backup", if (driveConnected) driveAccountEmail else "Not connected", onClick = { onNavigate(SettingsPage.Cloud) })
@@ -605,7 +593,7 @@ private fun DataSubPage(
     if (showResetDialog) {
         AppAlertDialog(onDismissRequest = { showResetDialog = false }, containerColor = Paper, titleContentColor = Ink, textContentColor = Muted,
             title = { Text("Reset everything?") },
-            text = { Text("This permanently deletes all expenses, income, categories, bills, loans, savings goals and message rules on this phone. Auto backup is turned off, so your backups keep your data. App Lock, privacy mode and Google Drive stay as they are.") },
+            text = { Text("This permanently deletes all expenses, income, categories, bills, loans and savings goals on this phone. Auto backup is turned off, so your backups keep your data. App Lock, privacy mode and Google Drive stay as they are.") },
             confirmButton = { TextButton(onClick = { onReset(); showResetDialog = false }) { Text("Delete all", color = Pink) } },
             dismissButton = { TextButton(onClick = { showResetDialog = false }) { Text("Cancel", color = Muted) } })
     }

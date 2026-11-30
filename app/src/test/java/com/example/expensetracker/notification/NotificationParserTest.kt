@@ -5,8 +5,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import com.example.expensetracker.sms.CustomRules
-import com.example.expensetracker.sms.ParsingRule
 import org.junit.Test
 
 class NotificationParserTest {
@@ -117,16 +115,5 @@ class NotificationParserTest {
         // A status word inside the name, with more of the name after it, is still the name
         assertNotNull(NotificationParser.parse("Paid ₹200 to Pending Dues Store", "", gpay))
         assertNotNull(NotificationParser.parse("Paid ₹150 to Failed Startups Cafe", "", gpay))
-    }
-
-    // BUG-09: message rules were only applied to SMS.
-    @Test fun `a message rule applies to payment-app notifications`() {
-        val text = "Paid ₹99 to Google Play"
-        val ignore = (CustomRules.build(text, ParsingRule.Kind.IGNORE, id = "r1", now = 1) as CustomRules.BuildResult.Ok).rule
-        assertNotNull(TransactionNotificationListener.transaction(emptyList(), "", text, gpay))
-        assertNull(TransactionNotificationListener.transaction(listOf(ignore), "", text, gpay))
-        // Taught from the whole notification as shown, title included
-        val pasted = (CustomRules.build("Payment successful\nPaid ₹99 to Google Play", ParsingRule.Kind.IGNORE, id = "r2", now = 1) as CustomRules.BuildResult.Ok).rule
-        assertNull(TransactionNotificationListener.transaction(listOf(pasted), "Payment successful", text, gpay))
     }
 }

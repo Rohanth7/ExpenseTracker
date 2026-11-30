@@ -84,7 +84,7 @@ class BackupCodecTest {
         val data = ok(v1)
         assertEquals(1, data.version)
         assertEquals(null, data.bills)
-        assertEquals(listOf("bills", "loans", "savings goals", "learned categories", "message rules", "income records", "recurring income"), data.missingSections)
+        assertEquals(listOf("bills", "loans", "savings goals", "learned categories", "income records", "recurring income"), data.missingSections)
     }
 
     @Test fun `backup from a newer app version is refused`() {

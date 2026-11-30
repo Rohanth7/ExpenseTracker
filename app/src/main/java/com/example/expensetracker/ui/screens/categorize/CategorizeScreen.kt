@@ -14,12 +14,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.expensetracker.data.db.entity.Category
@@ -44,8 +41,7 @@ fun CategorizeScreen(
     expenseId: Long,
     viewModel: CategorizeViewModel,
     onDone: () -> Unit,
-    onBack: () -> Unit,
-    onTeach: (Long) -> Unit = {}
+    onBack: () -> Unit
 ) {
     val categories by viewModel.categories.collectAsState()
     val savingsGoals by viewModel.savingsGoals.collectAsState()
@@ -173,17 +169,6 @@ fun CategorizeScreen(
         )
         Column(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             TextAction("Dismiss", { confirmDismiss = true }, color = Pink)
-            // Rules apply to bank SMS; the message text is kept for 7 days.
-            if (exp.rawSms != null && (exp.source == "SMS" || exp.source == "CC-SMS")) {
-                Text(
-                    buildAnnotatedString {
-                        append("Read wrong? ")
-                        withStyle(SpanStyle(color = Gold)) { append("Teach Thriftpot") }
-                    },
-                    fontSize = 13.sp, color = Muted,
-                    modifier = Modifier.clickable { onTeach(exp.id) }.padding(vertical = 4.dp)
-                )
-            }
         }
 
         if (confirmDismiss) {

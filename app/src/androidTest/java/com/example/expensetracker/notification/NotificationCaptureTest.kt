@@ -11,8 +11,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.expensetracker.data.db.AppDatabase
 import com.example.expensetracker.data.db.entity.Expense
-import com.example.expensetracker.sms.CustomRules
-import com.example.expensetracker.sms.ParsingRule
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -31,7 +29,6 @@ class NotificationCaptureTest {
     private val gpay = "com.google.android.apps.nbu.paisa.user"
     private val phonepe = "com.phonepe.app"
     private lateinit var db: AppDatabase
-    private var rules = emptyList<ParsingRule>()
 
     @Before fun setUp() { db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build() }
     @After fun tearDown() {
@@ -44,7 +41,7 @@ class NotificationCaptureTest {
         val n = Notification.Builder(context, NotificationHelper.CHANNEL_ID).setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(title).setContentText(text).apply { if (style != null) setStyle(style) }.build()
         val body = TransactionNotificationListener.text(n.extras)
-        val transaction = TransactionNotificationListener.transaction(rules, TransactionNotificationListener.title(n.extras), body, pkg) ?: return@runBlocking
+        val transaction = NotificationParser.parse(TransactionNotificationListener.title(n.extras), body, pkg) ?: return@runBlocking
         TransactionNotificationListener.save(context, db, transaction, body, System.currentTimeMillis())
     }
 
@@ -81,13 +78,5 @@ class NotificationCaptureTest {
         val n = Notification.Builder(context, NotificationHelper.CHANNEL_ID).setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentText("Paid ₹250 to Swiggy").setStyle(Notification.BigTextStyle().bigText("Paid ₹250 to Swiggy. You won a scratch card!")).build()
         assertEquals("Paid ₹250 to Swiggy. You won a scratch card!", TransactionNotificationListener.text(n.extras))
-    }
-
-    /** BUG-09: a "Not a payment" rule was ignored for notifications. */
-    @Test fun aNotAPaymentRuleStopsTheNotification() {
-        val text = "Paid ₹99 to Google Play"
-        rules = listOf((CustomRules.build(text, ParsingRule.Kind.IGNORE, id = "test-ignore", now = 1) as CustomRules.BuildResult.Ok).rule)
-        post(gpay, "", text)
-        assertEquals(emptyList<Expense>(), saved())
     }
 }
