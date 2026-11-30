@@ -5,15 +5,8 @@ import android.content.SharedPreferences
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.work.WorkManager
-import com.example.expensetracker.data.backup.BackupCodec
 import com.example.expensetracker.data.backup.BackupManager
-import com.example.expensetracker.data.backup.ParseResult
-import com.example.expensetracker.data.backup.worker.AutoBackupWorker
 import com.example.expensetracker.data.db.AppDatabase
-import com.example.expensetracker.data.db.entity.Category
-import com.example.expensetracker.data.db.entity.Expense
-import com.example.expensetracker.data.defaults.DefaultCategories
 import com.example.expensetracker.data.period.MonthStartDay
 import com.example.expensetracker.data.preferences.PreferencesManager
 import com.example.expensetracker.data.repository.BillRepository
@@ -31,17 +24,14 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 
 /**
  * "Reset everything" against a throwaway database, settings and rules file. It also clears files
- * only the app has (dismissed subscriptions, alert history) and the backup job, so those are put
- * back afterwards.
+ * only the app has (dismissed subscriptions, alert history), so those are put back afterwards.
  */
 @RunWith(AndroidJUnit4::class)
 class ResetEverythingTest {
@@ -50,7 +40,6 @@ class ResetEverythingTest {
     private lateinit var prefs: PreferencesManager
     private lateinit var rules: ParsingRuleStore
     private lateinit var manager: BackupManager
-    private lateinit var file: File
     private val appFiles = listOf("budget_alert_prefs", "price_alert_prefs", "bill_reminder_prefs")
     private lateinit var savedFiles: Map<String, Map<String, *>>
     private lateinit var savedDismissed: Set<String>
@@ -63,7 +52,6 @@ class ResetEverythingTest {
         prefs = PreferencesManager(context, "reset_test_prefs")
         rules = ParsingRuleStore(context, "reset_test_rules")
         manager = BackupManager(context, { db }, { prefs }, { rules })
-        file = File(context.cacheDir, "reset_test_backup.json").apply { delete() }
         savedFiles = appFiles.associateWith { context.getSharedPreferences(it, Context.MODE_PRIVATE).all.toMap() }
         savedDismissed = DismissedSubscriptions.flow(context).value
         savedMonthStart = MonthStartDay.get(context)
@@ -74,8 +62,6 @@ class ResetEverythingTest {
         DismissedSubscriptions.clear(context)
         savedDismissed.forEach { DismissedSubscriptions.dismiss(context, it) }
         MonthStartDay.set(context, savedMonthStart)
-        if (PreferencesManager(context).autoBackupEnabled) BackupManager(context).scheduleAutoBackup()
-        file.delete()
         db.close()
     }
 
@@ -103,50 +89,6 @@ class ResetEverythingTest {
     private suspend fun reset() {
         val vm = withContext(Dispatchers.Main) { viewModel() }
         withContext(Dispatchers.Main) { vm.resetAll() }.join()
-    }
-
-    /** B-16: the toggle is hidden once Drive is disconnected, and the daily job kept running. */
-    @Test fun disconnectingDriveTurnsAutoBackupOff() = runBlocking {
-        prefs.driveConnected = true
-        prefs.autoBackupEnabled = true
-        manager.scheduleAutoBackup()
-        val vm = withContext(Dispatchers.Main) { viewModel() }
-        withContext(Dispatchers.Main) { vm.disconnectDrive() }
-        assertFalse(prefs.driveConnected)
-        assertFalse(prefs.autoBackupEnabled)
-        assertFalse(vm.autoBackupEnabled.value)
-        val work = WorkManager.getInstance(context).getWorkInfosForUniqueWork("daily_backup").get()
-        assertTrue("daily_backup still scheduled: ${work.map { it.state }}", work.all { it.state.isFinished })
-    }
-
-    private fun backedUpExpenses() = (BackupCodec.parse(file.readText()) as ParseResult.Ok).data.expenses!!.size
-
-    /** BUG-01: the daily job stayed scheduled and uploaded the empty phone over the backup. */
-    @Test fun resetTurnsAutoBackupOff() = runBlocking {
-        prefs.autoBackupEnabled = true
-        manager.scheduleAutoBackup()
-        reset()
-        assertFalse(prefs.autoBackupEnabled)
-        val work = WorkManager.getInstance(context).getWorkInfosForUniqueWork("daily_backup").get()
-        assertTrue("daily_backup still scheduled: ${work.map { it.state }}", work.all { it.state.isFinished })
-    }
-
-    /** BUG-01: even if a backup runs after a reset (setup adds the starter categories), it keeps the old one. */
-    @Test fun aBackupAfterResetKeepsTheBackedUpData() = runBlocking {
-        db.categoryDao().insert(Category(id = 1, name = "Food"))
-        repeat(25) { db.expenseDao().insert(Expense(amount = 100.0 + it, description = "Expense $it", categoryId = 1)) }
-        AutoBackupWorker.backUp(manager, file, drive = null)
-        assertEquals(25, backedUpExpenses())
-
-        reset()
-        db.categoryDao().insertAll(DefaultCategories.STARTER)
-        AutoBackupWorker.backUp(manager, file, drive = null)
-        assertEquals(25, backedUpExpenses())
-
-        // Once the user adds something, backups carry on
-        db.expenseDao().insert(Expense(amount = 50.0, description = "Tea"))
-        AutoBackupWorker.backUp(manager, file, drive = null)
-        assertEquals(1, backedUpExpenses())
     }
 
     /** BUG-25: message rules, dismissed subscriptions, alert history and the last category survived. */

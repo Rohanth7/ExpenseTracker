@@ -98,6 +98,7 @@ class PreferencesManager(context: Context, fileName: String = "expense_tracker_p
         }
     }
 
+    /** Automatic Drive backup, parked for Pro. Only ever turned off now (BackupManager.cancelAutoBackup). */
     var autoBackupEnabled: Boolean
         get() = prefs.getBoolean("auto_backup_enabled", false)
         set(value) = prefs.edit().putBoolean("auto_backup_enabled", value).apply()

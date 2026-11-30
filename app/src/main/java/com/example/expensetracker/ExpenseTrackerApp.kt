@@ -24,6 +24,7 @@ class ExpenseTrackerApp : Application() {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O)
             getSystemService(NotificationManager::class.java).deleteNotificationChannel("subscription_alerts")
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            runCatching { com.example.expensetracker.data.backup.BackupManager(this@ExpenseTrackerApp).cancelAutoBackup() }
             runCatching { MappingCleanup.runOnce(this@ExpenseTrackerApp) }
             // After the cleanup above, which reads captured text. Runs whenever the process starts,
             // including for an incoming SMS, so it happens even if the app is never opened.

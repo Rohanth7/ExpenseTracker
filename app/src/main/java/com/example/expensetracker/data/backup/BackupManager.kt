@@ -3,12 +3,8 @@ package com.example.expensetracker.data.backup
 import android.content.Context
 import android.net.Uri
 import androidx.room.withTransaction
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.ExistingWorkPolicy
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.Operation
 import androidx.work.WorkManager
-import com.example.expensetracker.data.backup.worker.AutoBackupWorker
 import com.example.expensetracker.data.db.AppDatabase
 import com.example.expensetracker.data.period.MonthStartDay
 import com.example.expensetracker.data.period.OverspentDay
@@ -25,7 +21,6 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.util.Calendar
-import java.util.concurrent.TimeUnit
 
 /** [database] and [preferences] can be swapped out in tests; the app uses the real ones. */
 class BackupManager(
@@ -38,29 +33,13 @@ class BackupManager(
     private val prefs get() = preferences?.invoke() ?: PreferencesManager(context)
     private val rules get() = ruleStore?.invoke() ?: ParsingRuleStore.get(context)
 
-    fun scheduleAutoBackup() {
-        val request = PeriodicWorkRequestBuilder<AutoBackupWorker>(24, TimeUnit.HOURS)
-            .setInitialDelay(1, TimeUnit.HOURS) // Don't run immediately on app open
-            .addTag("auto_backup")
-            .build()
-
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            "daily_backup",
-            ExistingPeriodicWorkPolicy.KEEP,
-            request
-        )
-    }
-
-    fun cancelAutoBackup() {
-        WorkManager.getInstance(context).cancelUniqueWork("daily_backup")
-    }
-
-    /** Runs the Drive backup once, now. */
-    fun backUpNow() {
-        WorkManager.getInstance(context).enqueueUniqueWork(
-            "backup_now", ExistingWorkPolicy.REPLACE,
-            OneTimeWorkRequestBuilder<AutoBackupWorker>().build()
-        )
+    /**
+     * Automatic backup moved to Pro. A phone upgrading from a build that had it may still have the
+     * daily job queued, and its worker class is gone: cancel the job and turn the setting off.
+     */
+    fun cancelAutoBackup(): Operation {
+        prefs.autoBackupEnabled = false
+        return WorkManager.getInstance(context).cancelUniqueWork("daily_backup")
     }
 
     /** Everything a restore needs. (Not in a transaction: Room's Flow reads can deadlock inside one.) */

@@ -42,7 +42,6 @@ import com.example.expensetracker.ui.screens.onboarding.SetupGate
 import com.example.expensetracker.ui.theme.Canvas
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.example.expensetracker.data.backup.BackupManager
 import com.example.expensetracker.data.preferences.PreferencesManager
 import com.example.expensetracker.notification.NotificationHelper
 import com.example.expensetracker.ui.navigation.AppNavGraph
@@ -81,11 +80,6 @@ class MainActivity : FragmentActivity() {
             lifecycleScope.launch {
                 showOnboarding = withContext(Dispatchers.IO) { needsOnboarding(prefs) }
             }
-        }
-        
-        // Handle Auto-Backup Schedule
-        if (prefs.autoBackupEnabled) {
-            BackupManager(this).scheduleAutoBackup()
         }
 
         pendingAction = LaunchAction.onCreate(

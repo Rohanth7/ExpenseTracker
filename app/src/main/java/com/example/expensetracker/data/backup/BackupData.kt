@@ -95,8 +95,8 @@ object BackupCodec {
     private val gson = GsonBuilder().registerTypeAdapterFactory(EntityDefaults).create()
 
     /**
-     * Whether an automatic backup may replace the backup [existing] (a file's text, null if there
-     * is none) with [next]: never one with records by one without, as after "Reset everything".
+     * Whether a backup may replace the backup [existing] (a file's text, null if there is none)
+     * with [next] without asking: never one with records by one without, as after "Reset everything".
      */
     fun mayReplace(existing: String?, next: BackupData): Boolean {
         if (next.hasRecords || existing == null) return true

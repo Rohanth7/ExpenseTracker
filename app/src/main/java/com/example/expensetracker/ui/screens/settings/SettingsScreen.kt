@@ -79,7 +79,6 @@ fun SettingsScreen(
     val privacyMode by viewModel.privacyMode.collectAsState()
     val biometricLockEnabled by viewModel.biometricLockEnabled.collectAsState()
     val mascotEnabled = LocalMascotEnabled.current
-    val autoBackupEnabled by viewModel.autoBackupEnabled.collectAsState()
     val driveConnected by viewModel.driveConnected.collectAsState()
     val driveAccountEmail by viewModel.driveAccountEmail.collectAsState()
     val budgetAlertsEnabled by viewModel.budgetAlertsEnabled.collectAsState()
@@ -187,15 +186,13 @@ fun SettingsScreen(
             )
             SettingsPage.Cloud -> CloudSubPage(
                 driveConnected = driveConnected, driveAccountEmail = driveAccountEmail,
-                autoBackupEnabled = autoBackupEnabled,
                 driveBusy = viewModel.driveBusy,
                 modifier = Modifier.padding(padding),
                 onBack = { currentPage = null },
                 onBackUpNow = { viewModel.backUpToDriveNow() },
                 onRestoreFromDrive = { viewModel.restoreFromDrive() },
                 onConnectDrive = { driveSignInLauncher.launch(driveSignInClient.signInIntent) },
-                onDisconnectDrive = { driveSignInClient.signOut(); viewModel.disconnectDrive() },
-                onSetAutoBackup = { viewModel.setAutoBackupEnabled(it) }
+                onDisconnectDrive = { driveSignInClient.signOut(); viewModel.disconnectDrive() }
             )
             SettingsPage.Preferences -> PreferencesSubPage(
                 budgetAlertsEnabled = budgetAlertsEnabled,
@@ -395,10 +392,10 @@ private fun AutoTrackingCard(tracking: TrackingStatus, onFixSms: () -> Unit, onF
 
 @Composable
 private fun CloudSubPage(
-    driveConnected: Boolean, driveAccountEmail: String, autoBackupEnabled: Boolean, driveBusy: Boolean,
+    driveConnected: Boolean, driveAccountEmail: String, driveBusy: Boolean,
     modifier: Modifier = Modifier, onBack: () -> Unit,
     onBackUpNow: () -> Unit, onRestoreFromDrive: () -> Unit,
-    onConnectDrive: () -> Unit, onDisconnectDrive: () -> Unit, onSetAutoBackup: (Boolean) -> Unit
+    onConnectDrive: () -> Unit, onDisconnectDrive: () -> Unit
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize().background(Canvas),
@@ -416,8 +413,6 @@ private fun CloudSubPage(
                         }
                         TextAction("Disconnect", onDisconnectDrive, color = Pink)
                     }
-                    RowDivider()
-                    ToggleRow("Automatic Cloud Backup", "Daily backup to a private app folder in your Drive", autoBackupEnabled, onSetAutoBackup)
                     RowDivider()
                     MenuRow("Back up now", if (driveBusy) "Working…" else "Save everything to Drive", onClick = { if (!driveBusy) onBackUpNow() })
                     RowDivider()
@@ -583,7 +578,7 @@ private fun DataSubPage(
     if (showResetDialog) {
         AppAlertDialog(onDismissRequest = { showResetDialog = false }, containerColor = Paper, titleContentColor = Ink, textContentColor = Muted,
             title = { Text("Reset everything?") },
-            text = { Text("This permanently deletes all expenses, income, categories, bills, loans and savings goals on this phone. Auto backup is turned off, so your backups keep your data. App Lock, privacy mode and Google Drive stay as they are.") },
+            text = { Text("This permanently deletes all expenses, income, categories, bills, loans and savings goals on this phone. Backups you saved to a file or Google Drive aren't touched. App Lock, privacy mode and Google Drive stay as they are.") },
             confirmButton = { TextButton(onClick = { onReset(); showResetDialog = false }) { Text("Delete all", color = Pink) } },
             dismissButton = { TextButton(onClick = { showResetDialog = false }) { Text("Cancel", color = Muted) } })
     }

@@ -165,14 +165,6 @@ class SettingsViewModel(
         MascotEnabled.set(appContext, enabled)
     }
 
-    private val _autoBackupEnabled = MutableStateFlow(prefs.autoBackupEnabled)
-    val autoBackupEnabled: StateFlow<Boolean> = _autoBackupEnabled.asStateFlow()
-    fun setAutoBackupEnabled(enabled: Boolean) {
-        prefs.autoBackupEnabled = enabled
-        _autoBackupEnabled.value = enabled
-        if (enabled) backupManager.scheduleAutoBackup() else backupManager.cancelAutoBackup()
-    }
-
     private val _driveConnected = MutableStateFlow(prefs.driveConnected)
     val driveConnected: StateFlow<Boolean> = _driveConnected.asStateFlow()
 
@@ -188,15 +180,11 @@ class SettingsViewModel(
     }
 
     fun disconnectDrive() {
-        // Its toggle is only shown while Drive is connected; left on, the daily job kept running
-        // with no way to see or stop it.
-        val wasBackingUp = prefs.autoBackupEnabled
-        setAutoBackupEnabled(false)
         prefs.driveConnected = false
         prefs.driveAccountEmail = ""
         _driveConnected.value = false
         _driveAccountEmail.value = ""
-        snackbarMessage = if (wasBackingUp) "Google Drive disconnected. Automatic backup is off." else "Google Drive disconnected"
+        snackbarMessage = "Google Drive disconnected"
     }
 
     // Live, so a change made on the Overview, by a restore or by a reset shows here too.
@@ -270,7 +258,7 @@ class SettingsViewModel(
         confirmEmptyBackup = false
         withDrive({ backUpToDriveNow(replaceRecords) }) { drive, token ->
             val snapshot = backupManager.snapshot()
-            // The same guard as the automatic backup (BackupCodec.mayReplace), but asking instead of skipping.
+            // BackupCodec.mayReplace's guard, but asking instead of skipping.
             if (!replaceRecords && BackupCodec.needsConfirmation(snapshot) { drive.find(token)?.let { drive.download(token, it.id) } }) {
                 confirmEmptyBackup = true
                 return@withDrive
@@ -433,9 +421,6 @@ class SettingsViewModel(
     }
 
     fun resetAll() = viewModelScope.launch {
-        // First: the next automatic backup would replace the user's backup with this empty phone,
-        // and one that ran between the deletes below would back up a half-deleted phone.
-        setAutoBackupEnabled(false)
         expenseRepo.deleteAll()
         categoryRepo.deleteAll()
         recurringRepo.deleteAll()
