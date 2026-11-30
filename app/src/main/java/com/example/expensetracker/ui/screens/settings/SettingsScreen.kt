@@ -44,11 +44,7 @@ import com.example.expensetracker.ui.mascot.MascotMood
 import com.example.expensetracker.ui.mascot.MascotNote
 import java.util.concurrent.TimeUnit
 import com.example.expensetracker.data.backup.BackupData
-import com.example.expensetracker.data.export.ExportPreset
 import com.example.expensetracker.data.period.BudgetPeriod
-import com.example.expensetracker.ui.components.DatePresetOptions
-import com.example.expensetracker.data.period.MonthStartDay
-import com.example.expensetracker.data.export.ExportRange
 import androidx.fragment.app.FragmentActivity
 import com.example.expensetracker.security.AppLock
 import com.example.expensetracker.ui.util.BiometricUtil
@@ -115,11 +111,6 @@ fun SettingsScreen(
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         uri?.let { viewModel.exportTo(it) }
-    }
-    // The chosen range has to outlive the file picker, which can outlive the app's process.
-    var pendingCsvRange by rememberSaveable { mutableStateOf<Pair<Long, Long>?>(null) }
-    val csvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-        uri?.let { viewModel.exportCsvTo(it, pendingCsvRange) }
     }
     val tracking = rememberTrackingStatus()
     val smsPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -252,10 +243,6 @@ fun SettingsScreen(
                 onBack = { currentPage = null },
                 onExport = { exportLauncher.launch("thriftpot-backup-${java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date())}.json") },
                 onImport = { importLauncher.launch(arrayOf("application/json", "*/*")) },
-                onExportCsv = { preset, range, monthStartDay ->
-                    pendingCsvRange = range
-                    csvLauncher.launch(ExportRange.fileName(preset, range, monthStartDay))
-                },
                 showMockData = isDebugBuild(context),
                 onMockData = { viewModel.loadMockData() },
                 onReset = { viewModel.resetAll() }
@@ -563,11 +550,10 @@ private fun PreferencesSubPage(
 @Composable
 private fun DataSubPage(
     modifier: Modifier = Modifier, onBack: () -> Unit,
-    onExport: () -> Unit, onImport: () -> Unit, onExportCsv: (ExportPreset, Pair<Long, Long>?, Int) -> Unit,
+    onExport: () -> Unit, onImport: () -> Unit,
     showMockData: Boolean, onMockData: () -> Unit, onReset: () -> Unit
 ) {
     var showMockDataDialog by rememberSaveable { mutableStateOf(false) }
-    var showCsvDialog by rememberSaveable { mutableStateOf(false) }
     var showResetDialog by rememberSaveable { mutableStateOf(false) }
 
     LazyColumn(
@@ -579,8 +565,6 @@ private fun DataSubPage(
             SectionLabel("Backup")
             MCard(padding = RowCardPadding) {
                 MenuRow("Export backup", "Save everything to a file", onExport)
-                RowDivider()
-                MenuRow("Export CSV", "Expenses and income for Excel or Google Sheets", onClick = { showCsvDialog = true })
                 RowDivider()
                 MenuRow("Restore from backup", "Replace all data with a backup file", onImport)
             }
@@ -611,12 +595,6 @@ private fun DataSubPage(
         }
     }
 
-    if (showCsvDialog) {
-        CsvExportDialog(
-            onDismiss = { showCsvDialog = false },
-            onExport = { preset, range, monthStartDay -> showCsvDialog = false; onExportCsv(preset, range, monthStartDay) }
-        )
-    }
     if (showMockDataDialog) {
         AppAlertDialog(onDismissRequest = { showMockDataDialog = false }, containerColor = Paper, titleContentColor = Ink, textContentColor = Muted,
             title = { Text("Load mock data?") },
@@ -642,34 +620,4 @@ private fun ToggleRow(title: String, subtitle: String, checked: Boolean, onCheck
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange, colors = switchColors())
     }
-}
-
-/** Pick what to export: a preset range, or any dates with the date-range picker. */
-@Composable
-private fun CsvExportDialog(onDismiss: () -> Unit, onExport: (ExportPreset, Pair<Long, Long>?, monthStartDay: Int) -> Unit) {
-    var preset by rememberSaveable { mutableStateOf(ExportPreset.THIS_MONTH) }
-    var custom by rememberSaveable { mutableStateOf<Pair<Long, Long>?>(null) }
-    val context = LocalContext.current
-
-    AppAlertDialog(
-        onDismissRequest = onDismiss, containerColor = Paper, titleContentColor = Ink, textContentColor = Muted,
-        title = { Text("Export CSV") },
-        text = {
-            Column {
-                DatePresetOptions(preset, custom, pickerTitle = "Dates to export") { p, c ->
-                    preset = p; custom = c
-                }
-                Text("Expenses and income, with date, amount, payee, category, payment method and tags.", fontSize = 13.sp, color = Muted,
-                    modifier = Modifier.padding(top = 8.dp))
-            }
-        },
-        confirmButton = {
-            val ready = preset != ExportPreset.CUSTOM || custom != null
-            TextButton(enabled = ready, onClick = {
-                val monthStartDay = MonthStartDay.get(context)
-                onExport(preset, ExportRange.forPreset(preset, System.currentTimeMillis(), custom, monthStartDay), monthStartDay)
-            }) { Text("Export", color = if (ready) Gold else Muted) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = Muted) } }
-    )
 }

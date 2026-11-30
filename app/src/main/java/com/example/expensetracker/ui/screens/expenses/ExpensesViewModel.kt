@@ -10,8 +10,8 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import com.example.expensetracker.data.db.entity.Category
 import com.example.expensetracker.data.db.entity.Expense
 import com.example.expensetracker.data.db.entity.Income
-import com.example.expensetracker.data.export.DateFilter
-import com.example.expensetracker.data.export.ExportPreset
+import com.example.expensetracker.data.period.DateFilter
+import com.example.expensetracker.data.period.DatePreset
 import com.example.expensetracker.data.period.MonthStartDay
 import com.example.expensetracker.data.preferences.PreferencesManager
 import com.example.expensetracker.data.repository.CategoryRepository
@@ -203,7 +203,7 @@ class ExpensesViewModel(
     fun setCategoryFilter(id: Long?) { _categoryFilter.value = id }
     fun setTagFilter(tag: String?) { _tagFilter.value = tag }
     fun toggleSortOrder() { _sortByAmount.value = !_sortByAmount.value }
-    fun setDateRange(start: Long, end: Long) { _dateFilter.value = DateFilter(ExportPreset.CUSTOM, start to end) }
+    fun setDateRange(start: Long, end: Long) { _dateFilter.value = DateFilter(DatePreset.CUSTOM, start to end) }
     fun setDateFilter(filter: DateFilter?) { _dateFilter.value = filter }
     fun clearDateRange() { _dateFilter.value = null }
     fun setMinAmount(amt: Double?) { _minAmount.value = amt }

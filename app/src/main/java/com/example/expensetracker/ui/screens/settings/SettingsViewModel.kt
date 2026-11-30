@@ -3,7 +3,6 @@ package com.example.expensetracker.ui.screens.settings
 import com.example.expensetracker.ui.mascot.MascotEnabled
 import android.content.Context
 import android.net.Uri
-import android.provider.DocumentsContract
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -16,7 +15,6 @@ import com.example.expensetracker.data.backup.BackupCodec
 import com.example.expensetracker.data.backup.BackupData
 import com.example.expensetracker.data.backup.DriveBackupClient
 import com.example.expensetracker.data.backup.ParseResult
-import com.example.expensetracker.data.export.CsvExporter
 import com.example.expensetracker.data.budget.Budget
 import com.example.expensetracker.data.budget.Budgets
 import com.example.expensetracker.data.period.BudgetPeriod
@@ -24,7 +22,6 @@ import com.example.expensetracker.data.period.MonthStartDay
 import com.example.expensetracker.data.period.OverspentDay
 import com.example.expensetracker.ui.util.isDebugBuild
 import com.google.android.gms.auth.UserRecoverableAuthException
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.example.expensetracker.data.backup.BackupManager
@@ -57,7 +54,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -251,34 +247,6 @@ class SettingsViewModel(
         val data = backupManager.snapshot()
         val ok = backupManager.exportToUri(uri, data)
         snackbarMessage = if (ok) "Backup saved (${data.expenses.orEmpty().size} expenses)" else "Couldn't save the backup"
-    }
-
-    /** [range] is (start, endInclusive) from the CSV dialog; null = all time. */
-    fun exportCsvTo(uri: Uri, range: Pair<Long, Long>?) = viewModelScope.launch {
-        val count = try {
-            val expenses = if (range == null) expenseRepo.allExpenses.first()
-                else expenseRepo.getByDateRange(range.first, range.second).first()
-            val categories = categoryRepo.getAll()
-            val incomes = incomeRepo.allIncomes.first().filter { range == null || it.date in range.first..range.second }
-            withContext(Dispatchers.IO) {
-                val out = appContext.contentResolver.openOutputStream(uri) ?: return@withContext null
-                out.bufferedWriter(Charsets.UTF_8).use { CsvExporter.write(it, expenses, categories, incomes = incomes) }
-                expenses.size to incomes.size
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            null
-        }
-        // The picker already created the file; don't leave an empty or half-written one behind.
-        if (count == null) withContext(Dispatchers.IO) {
-            runCatching { DocumentsContract.deleteDocument(appContext.contentResolver, uri) }
-        }
-        snackbarMessage = if (count != null) {
-            val (e, n) = count
-            val incomePart = if (n > 0) " and $n ${if (n == 1) "income" else "incomes"}" else ""
-            "Exported $e ${if (e == 1) "expense" else "expenses"}$incomePart to CSV"
-        } else "Couldn't save the CSV"
     }
 
     /** Reads and checks the file first; nothing is deleted unless the user then confirms. */
