@@ -64,6 +64,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.expensetracker.ui.mascot.LocalMascotEnabled
+import com.example.expensetracker.ui.mascot.Mascot
+import com.example.expensetracker.ui.mascot.MascotMood
 import com.example.expensetracker.ui.mascot.MascotFace
 import com.example.expensetracker.ui.mascot.MascotVoice
 import com.example.expensetracker.ui.theme.AppType
@@ -441,5 +443,21 @@ fun ButtonPair(secondary: String, onSecondary: () -> Unit, primary: String, onPr
     Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         SecondaryButton(secondary, onSecondary, Modifier.weight(1f))
         PrimaryButton(primary, onPrimary, primaryEnabled, Modifier.weight(1f))
+    }
+}
+
+/** What a list shows when it has nothing: her pot (when she is shown), a short bold line, and a sentence. */
+@Composable
+fun EmptyState(title: String, body: String? = null, modifier: Modifier = Modifier, mood: MascotMood = MascotMood.Happy) {
+    Column(modifier.fillMaxWidth().padding(vertical = 28.dp, horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (LocalMascotEnabled.current) {
+            Mascot(mood, Modifier.width(96.dp))
+            Spacer(Modifier.height(10.dp))
+        }
+        Text(title, style = AppType.Section, color = Ink, textAlign = TextAlign.Center)
+        if (body != null) {
+            Spacer(Modifier.height(6.dp))
+            Text(body, style = AppType.Body, color = Muted, textAlign = TextAlign.Center)
+        }
     }
 }
