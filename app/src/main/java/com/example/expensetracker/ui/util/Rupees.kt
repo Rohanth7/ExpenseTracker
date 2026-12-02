@@ -24,3 +24,9 @@ fun fmtINR(amount: Double): String {
     val text = if (fraction.signum() == 0) grouped else grouped + "." + fraction.toPlainString().substringAfter('.')
     return if (paise.signum() < 0) "-$text" else text
 }
+
+/** An amount with its ₹, as every screen shows money: "₹1,20,000", "−₹99.50" when negative. */
+fun rupees(amount: Double): String {
+    val text = fmtINR(amount)
+    return if (text.startsWith("-")) "−₹" + text.drop(1) else "₹$text"
+}

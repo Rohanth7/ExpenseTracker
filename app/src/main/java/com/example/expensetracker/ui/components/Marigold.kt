@@ -50,7 +50,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.BaselineShift
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,9 +66,11 @@ import androidx.compose.ui.unit.sp
 import com.example.expensetracker.ui.mascot.LocalMascotEnabled
 import com.example.expensetracker.ui.mascot.MascotFace
 import com.example.expensetracker.ui.mascot.MascotVoice
+import com.example.expensetracker.ui.theme.AppType
 import com.example.expensetracker.ui.theme.Deep
 import com.example.expensetracker.ui.theme.Field
 import com.example.expensetracker.ui.theme.Gold
+import com.example.expensetracker.ui.theme.GoldInk
 import com.example.expensetracker.ui.theme.Hairline
 import com.example.expensetracker.ui.theme.HairlineSoft
 import com.example.expensetracker.ui.theme.Ink
@@ -72,7 +80,7 @@ import com.example.expensetracker.ui.theme.Orange
 import com.example.expensetracker.ui.theme.Paper
 import com.example.expensetracker.ui.theme.Pink
 import com.example.expensetracker.ui.theme.Whisper
-import com.example.expensetracker.ui.util.fmtINR
+import com.example.expensetracker.ui.util.rupees
 
 /* The Marigold design system: the pieces every screen is built from. */
 
@@ -112,7 +120,7 @@ fun ScreenHeader(title: String, onBack: (() -> Unit)? = null, actions: @Composab
     ) {
         if (onBack != null) HeaderIcon(Icons.Default.ChevronLeft, "Back", onClick = onBack, alignStart = true)
         Text(
-            title, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Ink,
+            title, style = AppType.PageTitle, color = Ink,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
         )
         actions()
@@ -143,10 +151,10 @@ fun SectionLabel(text: String, action: String? = null, onAction: () -> Unit = {}
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp, color = Muted)
+        Text(text, style = AppType.Section, color = Ink, modifier = Modifier.semantics { heading() })
         if (action != null) {
             Text(
-                action, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Gold,
+                action, style = AppType.Action, color = Gold,
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onAction)
             )
         }
@@ -190,8 +198,14 @@ fun BudgetRow(name: String, spent: Double, limit: Double, alertPercent: Int) {
         else ToneDot(tone)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(name, fontSize = 15.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Text("${fmtINR(spent)} of ${fmtINR(limit)}", fontSize = 13.sp, color = Muted)
+                Text(name, style = AppType.Item, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(
+                    buildAnnotatedString {
+                        withStyle(SpanStyle(color = Ink, fontWeight = FontWeight.Bold)) { append(rupees(spent)) }
+                        append(" of ${rupees(limit)}")
+                    },
+                    style = AppType.Meta, color = Muted
+                )
             }
             Spacer(Modifier.height(6.dp))
             ProgressBar((spent / limit).toFloat(), tone)
@@ -222,12 +236,12 @@ fun AccentRow(
     ) {
         Box(Modifier.size(3.dp, 32.dp).clip(RoundedCornerShape(3.dp)).background(accent))
         Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
-            Text(title, fontSize = 15.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = AppType.Item, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle.isNotEmpty()) {
-                Text(subtitle, fontSize = 13.sp, color = subtitleColor, maxLines = subtitleMaxLines, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = AppType.Meta, color = subtitleColor, maxLines = subtitleMaxLines, overflow = TextOverflow.Ellipsis)
             }
         }
-        if (trailing.isNotEmpty()) Text(trailing, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = trailingColor, maxLines = 1)
+        if (trailing.isNotEmpty()) Text(trailing, style = AppType.Amount, color = trailingColor, maxLines = 1)
         actions()
     }
 }
@@ -244,8 +258,8 @@ fun MenuRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f).padding(end = 8.dp)) {
-            Text(title, fontSize = 15.sp, color = Ink)
-            if (subtitle.isNotEmpty()) Text(subtitle, fontSize = 13.sp, color = Muted)
+            Text(title, style = AppType.Item, color = Ink)
+            if (subtitle.isNotEmpty()) Text(subtitle, style = AppType.Meta, color = Muted)
         }
         trailing()
     }
@@ -263,8 +277,7 @@ fun ProgressBar(fraction: Float, color: Color = Gold, modifier: Modifier = Modif
 fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Text(
         text,
-        fontSize = 13.sp,
-        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+        style = AppType.Chip,
         color = if (selected) Deep else Ink,
         maxLines = 1,
         textAlign = TextAlign.Center,
@@ -285,14 +298,14 @@ fun SegTabs(options: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit, 
             val selected = i == selectedIndex
             Text(
                 option,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
+                style = AppType.Tab,
+                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
                 color = if (selected) Ink else Muted,
                 modifier = Modifier
                     .selectable(selected = selected, role = Role.Tab) { onSelect(i) }
                     .padding(bottom = 4.dp)
                     .drawBehind {
-                        if (selected) drawLine(Gold, Offset(0f, size.height), Offset(size.width, size.height), 2.dp.toPx())
+                        if (selected) drawLine(Gold, Offset(0f, size.height), Offset(size.width, size.height), 3.dp.toPx())
                     }
                     .padding(bottom = 4.dp)
             )
@@ -322,14 +335,14 @@ private fun ButtonBox(text: String, onClick: () -> Unit, enabled: Boolean, fill:
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, style = AppType.Button, color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
 fun TextAction(text: String, onClick: () -> Unit, color: Color = Gold, modifier: Modifier = Modifier, enabled: Boolean = true) {
     Text(
-        text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (enabled) color else Muted,
+        text, style = AppType.Action, color = if (enabled) color else Muted,
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
@@ -347,23 +360,27 @@ fun FieldBox(label: String, modifier: Modifier = Modifier, onClick: (() -> Unit)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
-        if (label.isNotEmpty()) Text(label, fontSize = 13.sp, color = Muted)
+        if (label.isNotEmpty()) Text(label, style = AppType.Label, color = Muted)
         content()
     }
 }
 
 /**
- * A large amount on one line. With paise ("₹1,00,100.74") it can be wider than the screen at full
- * size, so the text steps down until it fits.
+ * A large amount on one line, its ₹ smaller and raised in pale gold. With paise ("₹1,00,100.74") it
+ * can be wider than the screen at full size, so the text steps down until it fits.
  */
 @Composable
-fun BigNumber(text: String, size: Int = 44, color: Color = Ink, modifier: Modifier = Modifier) {
+fun BigNumber(text: String, size: Int = 50, color: Color = Ink, modifier: Modifier = Modifier) {
     var scale by remember(text, size) { mutableStateOf(1f) }
+    val rupee = text.indexOf('₹')
     Text(
-        text,
+        buildAnnotatedString {
+            append(text)
+            if (rupee >= 0) addStyle(SpanStyle(fontSize = 0.6.em, color = GoldInk, baselineShift = BaselineShift(0.4f)), rupee, rupee + 1)
+        },
+        style = AppType.Money,
         fontSize = (size * scale).sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = (-0.5).sp,
+        lineHeight = (size * scale * 1.12f).sp,
         color = color,
         maxLines = 1,
         softWrap = false,
@@ -414,7 +431,7 @@ fun MSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 fun SheetTitle(text: String) {
-    Text(text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+    Text(text, style = AppType.SheetTitle, color = Ink, modifier = Modifier.semantics { heading() })
     Spacer(Modifier.height(12.dp))
 }
 
