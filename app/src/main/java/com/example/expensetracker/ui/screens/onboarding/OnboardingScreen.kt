@@ -14,7 +14,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -30,7 +29,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -47,7 +45,7 @@ import com.example.expensetracker.ui.util.AmountCalculator
 import com.example.expensetracker.ui.util.parseLimitInput
 import com.example.expensetracker.ui.util.NotificationAccessUtil
 import com.example.expensetracker.ui.util.SmsPermissionUtil
-import com.example.expensetracker.ui.util.fmtINR
+import com.example.expensetracker.ui.util.rupees
 import com.example.expensetracker.ui.util.rememberTrackingStatus
 
 private enum class Step { Welcome, Sms, Notifications, Alerts, Income }
@@ -139,7 +137,7 @@ fun OnboardingScreen(onFinish: (monthlyIncome: Double?) -> Unit, viewModel: Onbo
                             "Your data never leaves your phone unless you back it up"
                         )
                     )
-                    viewModel.restoreError?.let { Text(it, color = Pink, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp)) }
+                    viewModel.restoreError?.let { Text(it, style = AppType.Meta, color = Pink, modifier = Modifier.padding(top = 12.dp)) }
                 }
                 Step.Sms -> StepBody(
                     title = "Log payments from bank SMS",
@@ -151,7 +149,7 @@ fun OnboardingScreen(onFinish: (monthlyIncome: Double?) -> Unit, viewModel: Onbo
                         SmsExample()
                         if (mascotEnabled) {
                             MascotNote(MascotMood.Happy, Modifier.padding(top = 10.dp)) {
-                                Text("OTPs, offers and personal messages are ignored. Nothing is uploaded.", fontSize = 12.5.sp, color = Muted)
+                                Text("OTPs, offers and personal messages are ignored. Nothing is uploaded.", style = AppType.Meta, color = Muted)
                             }
                         }
                     }
@@ -197,12 +195,12 @@ fun OnboardingScreen(onFinish: (monthlyIncome: Double?) -> Unit, viewModel: Onbo
                         onValueChange = { incomeText = it },
                         label = { Text("Monthly income (₹)") },
                         singleLine = true,
-                        textStyle = LocalTextStyle.current.copy(fontSize = 28.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+                        textStyle = AppType.PageTitle.copy(textAlign = TextAlign.Center),
                         isError = incomeText.isNotBlank() && parsedIncome == null,
                         // "50000", not "50,000": on a comma-decimal phone that's ₹50.
                         supportingText = when {
                             incomeText.isNotBlank() && parsedIncome == null -> {{ Text("Enter an amount like 50000") }}
-                            incomeShown != null -> {{ Text(incomeShown, color = Muted, fontSize = 13.sp) }}
+                            incomeShown != null -> {{ Text(incomeShown, style = AppType.Meta, color = Muted) }}
                             else -> null
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -283,9 +281,9 @@ private fun ColumnScope.StepBody(
         Mascot(mascot, Modifier.width(96.dp).align(Alignment.CenterHorizontally))
         Spacer(Modifier.height(6.dp))
     }
-    Text(title, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Ink, lineHeight = 30.sp, textAlign = align, modifier = Modifier.fillMaxWidth())
+    Text(title, style = AppType.PageTitle, color = Ink, textAlign = align, modifier = Modifier.fillMaxWidth())
     Spacer(Modifier.height(10.dp))
-    Text(body, fontSize = 15.sp, color = Muted, lineHeight = 22.sp, textAlign = align, modifier = Modifier.fillMaxWidth())
+    Text(body, style = AppType.Body, color = Muted, textAlign = align, modifier = Modifier.fillMaxWidth())
     if (example != null) {
         Spacer(Modifier.height(14.dp))
         example()
@@ -294,17 +292,17 @@ private fun ColumnScope.StepBody(
         Spacer(Modifier.height(16.dp))
         MCard {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                points.forEach { Text(it, fontSize = 15.sp, color = Ink) }
+                points.forEach { Text(it, style = AppType.Body, color = Ink) }
             }
         }
     }
     if (hint != null) {
         Spacer(Modifier.height(16.dp))
-        Text(hint, fontSize = 13.sp, color = Muted)
+        Text(hint, style = AppType.Meta, color = Muted)
     }
     if (status != null) {
         Spacer(Modifier.height(16.dp))
-        Text("✓  $status", fontSize = 15.sp, color = Mint, fontWeight = FontWeight.SemiBold)
+        Text("✓  $status", style = AppType.Body, color = Mint, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -312,12 +310,12 @@ private fun ColumnScope.StepBody(
 @Composable
 private fun ColumnScope.SmsExample() {
     MCard {
-        Text("Your bank sends", fontSize = 13.sp, color = Muted)
-        Text("Rs 486.00 debited from a/c **1234 to SWIGGY on 12-Nov", fontSize = 15.sp, color = Ink)
+        Text("Your bank sends", style = AppType.Label, color = Muted)
+        Text("Rs 486.00 debited from a/c **1234 to SWIGGY on 12-Nov", style = AppType.Body, color = Ink)
     }
-    Text("↓", fontSize = 15.sp, color = Gold, modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 4.dp))
+    Text("↓", style = AppType.Body, color = Gold, modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 4.dp))
     MCard(padding = RowCardPadding) {
-        AccentRow(accent = Gold, title = "Swiggy", subtitle = "Food · today", trailing = "₹${fmtINR(486.0)}")
+        AccentRow(accent = Gold, title = "Swiggy", subtitle = "Food · today", trailing = rupees(486.0))
     }
 }
 
@@ -333,7 +331,7 @@ private fun ColumnScope.RestoreAction(busy: Boolean, onClick: () -> Unit) {
             append("Moving from another phone? ")
             withStyle(SpanStyle(color = Gold)) { append("Restore a backup") }
         },
-        fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Muted, textAlign = TextAlign.Center,
+        style = AppType.Action, color = Muted, textAlign = TextAlign.Center,
         modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp)
             .clip(FieldShape).clickable(role = Role.Button, onClick = onClick).padding(vertical = 4.dp)
     )

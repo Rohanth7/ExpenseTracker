@@ -14,9 +14,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.sp
 import com.example.expensetracker.data.period.DatePreset
 import com.example.expensetracker.data.period.BudgetPeriod
+import com.example.expensetracker.ui.theme.AppType
 import com.example.expensetracker.ui.theme.Ink
 import com.example.expensetracker.ui.theme.Gold
 import com.example.expensetracker.ui.theme.Muted
@@ -49,7 +49,7 @@ fun DatePresetOptions(
                     p == DatePreset.ALL -> allLabel
                     p == DatePreset.CUSTOM && custom != null -> BudgetPeriod.dayRangeLabel(custom.first, custom.second)
                     else -> p.label
-                }, color = Ink, fontSize = 14.sp)
+                }, color = Ink, style = AppType.Body)
             }
         }
     }

@@ -24,9 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.expensetracker.data.budget.Budgets
 import com.example.expensetracker.data.db.entity.Category
 import com.example.expensetracker.data.db.entity.Expense
@@ -35,15 +33,12 @@ import com.example.expensetracker.data.period.DateFilter
 import com.example.expensetracker.data.period.DatePreset
 import com.example.expensetracker.data.period.BudgetPeriod
 import com.example.expensetracker.ui.components.*
-import com.example.expensetracker.ui.mascot.LocalMascotEnabled
-import com.example.expensetracker.ui.mascot.Mascot
-import com.example.expensetracker.ui.mascot.MascotMood
 import com.example.expensetracker.ui.theme.*
 import com.example.expensetracker.ui.util.AmountCalculator
 import com.example.expensetracker.ui.util.AmountField
 import com.example.expensetracker.ui.util.PastOrTodayDates
 import com.example.expensetracker.ui.util.buildTimestamp
-import com.example.expensetracker.ui.util.fmtINR
+import com.example.expensetracker.ui.util.rupees
 import com.example.expensetracker.ui.util.formatLimitInput
 import com.example.expensetracker.ui.util.parseColor
 import com.example.expensetracker.ui.util.parseLimitInput
@@ -57,7 +52,7 @@ import java.util.*
 private data class DayGroup<T>(
     /** Unique per list (the date, with its year), for LazyColumn keys. */
     val key: String,
-    /** "TODAY", "YESTERDAY" or "TUE 10 NOV". */
+    /** "Today", "Yesterday" or "Tue 10 Nov". */
     val label: String,
     val items: List<T>,
     val total: Double
@@ -148,7 +143,7 @@ fun ExpensesScreen(
                 ) {
                     // The text labels the button, so the icon needs no description of its own.
                     Icon(Icons.Default.Add, contentDescription = null, tint = Deep, modifier = Modifier.size(24.dp))
-                    Text("Add income", fontSize = 15.sp, color = Deep, fontWeight = FontWeight.SemiBold)
+                    Text("Add income", style = AppType.Button, color = Deep)
                 }
             }
         }
@@ -222,7 +217,7 @@ fun ExpensesScreen(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Icon(Icons.Default.CalendarToday, null, tint = Gold, modifier = Modifier.size(14.dp))
-                            Text(BudgetPeriod.dayRangeLabel(from, to), fontSize = 13.sp, color = Ink)
+                            Text(BudgetPeriod.dayRangeLabel(from, to), style = AppType.Meta, color = Ink)
                             Icon(Icons.Default.Close, contentDescription = "Clear dates", tint = Muted, modifier = Modifier.size(14.dp))
                         }
                     }
@@ -279,10 +274,10 @@ fun ExpensesScreen(
                 if (shownWeekTotal > 0) {
                     MCard(Modifier.padding(horizontal = ScreenPadding).padding(bottom = 4.dp), padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("This week", fontSize = 13.sp, color = Muted, modifier = Modifier.weight(1f))
+                            Text("This week", style = AppType.Label, color = Muted, modifier = Modifier.weight(1f))
                             Text(
-                                if (showIncome) "+₹${fmtINR(shownWeekTotal)}" else "₹${fmtINR(shownWeekTotal)}",
-                                fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (showIncome) Mint else Ink
+                                if (showIncome) "+${rupees(shownWeekTotal)}" else rupees(shownWeekTotal),
+                                style = AppType.Amount, color = if (showIncome) Mint else Ink
                             )
                         }
                     }
@@ -298,7 +293,7 @@ fun ExpensesScreen(
                     onDelete = { incomeToDelete = it }
                 )
                 !hasAnyExpenses -> NoExpensesYet()
-                expenses.isEmpty() -> EmptyText("No expenses match your search.")
+                expenses.isEmpty() -> CenteredEmptyState("No expenses match your search")
                 else -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
@@ -306,7 +301,7 @@ fun ExpensesScreen(
                     ) {
                         grouped.forEach { dayGroup ->
                             if (!sortByAmount) {
-                                item(key = "header_${dayGroup.key}") { DayHeader(dayGroup.label, "₹${fmtINR(dayGroup.total)}", Muted) }
+                                item(key = "header_${dayGroup.key}") { DayHeader(dayGroup.label, rupees(dayGroup.total), Muted) }
                             }
                             item(key = "card_${dayGroup.key}") {
                                 Column {
@@ -377,16 +372,16 @@ fun ExpensesScreen(
             containerColor = Paper,
             titleContentColor = Ink,
             textContentColor = Muted,
-            title = { Text("Delete income?") },
-            text = { Text("\"${income.description.ifBlank { "Income" }}\" will be permanently removed.") },
+            title = { Text("Delete income?", style = AppType.SheetTitle) },
+            text = { Text("\"${income.description.ifBlank { "Income" }}\" will be permanently removed.", style = AppType.Body) },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.deleteIncome(income)
                     incomeToDelete = null
-                }) { Text("Delete", color = Pink) }
+                }) { Text("Delete", style = AppType.Action, color = Pink) }
             },
             dismissButton = {
-                TextButton(onClick = { incomeToDelete = null }) { Text("Cancel", color = Muted) }
+                TextButton(onClick = { incomeToDelete = null }) { Text("Cancel", style = AppType.Action, color = Muted) }
             }
         )
     }
@@ -415,16 +410,16 @@ fun ExpensesScreen(
             containerColor = Paper,
             titleContentColor = Ink,
             textContentColor = Muted,
-            title = { Text("Delete expense?") },
-            text = { Text("\"${expense.description}\" will be permanently removed.") },
+            title = { Text("Delete expense?", style = AppType.SheetTitle) },
+            text = { Text("\"${expense.description}\" will be permanently removed.", style = AppType.Body) },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.deleteExpense(expense)
                     expenseToDelete = null
-                }) { Text("Delete", color = Pink) }
+                }) { Text("Delete", style = AppType.Action, color = Pink) }
             },
             dismissButton = {
-                TextButton(onClick = { expenseToDelete = null }) { Text("Cancel", color = Muted) }
+                TextButton(onClick = { expenseToDelete = null }) { Text("Cancel", style = AppType.Action, color = Muted) }
             }
         )
     }
@@ -439,16 +434,16 @@ fun ExpensesScreen(
             containerColor = Paper,
             titleContentColor = Ink,
             textContentColor = Muted,
-            title = { Text(if (count == 1) "Delete 1 expense?" else "Delete $count expenses?") },
-            text = { Text(if (count == 1) "It will be permanently removed." else "They will be permanently removed.") },
+            title = { Text(if (count == 1) "Delete 1 expense?" else "Delete $count expenses?", style = AppType.SheetTitle) },
+            text = { Text(if (count == 1) "It will be permanently removed." else "They will be permanently removed.", style = AppType.Body) },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.bulkDelete()
                     confirmBulkDelete = false
-                }) { Text("Delete", color = Pink) }
+                }) { Text("Delete", style = AppType.Action, color = Pink) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmBulkDelete = false }) { Text("Cancel", color = Muted) }
+                TextButton(onClick = { confirmBulkDelete = false }) { Text("Cancel", style = AppType.Action, color = Muted) }
             }
         )
     }
@@ -480,6 +475,12 @@ fun ExpensesScreen(
     }
 }
 
+/** A list's empty message, centred in the space the list would fill. */
+@Composable
+private fun CenteredEmptyState(title: String, body: String? = null) {
+    Box(Modifier.fillMaxSize().padding(horizontal = 20.dp), contentAlignment = Alignment.Center) { EmptyState(title, body) }
+}
+
 @Composable
 private fun NoExpensesYet() {
     // Centred, but scrolls rather than clipping when a large font makes it taller than the space.
@@ -489,20 +490,8 @@ private fun NoExpensesYet() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            if (LocalMascotEnabled.current) {
-                Mascot(MascotMood.Happy, Modifier.width(96.dp))
-                Spacer(Modifier.height(6.dp))
-            }
-            Text("Nothing here yet", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink, textAlign = TextAlign.Center)
-            Text("Your first payment will show up on its own.", fontSize = 13.sp, color = Muted, textAlign = TextAlign.Center)
+            EmptyState("Nothing here yet", "Your first payment will show up on its own.")
         }
-    }
-}
-
-@Composable
-private fun EmptyText(text: String) {
-    Box(modifier = Modifier.fillMaxSize().padding(horizontal = 32.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = Muted, fontSize = 13.sp, lineHeight = 20.sp, textAlign = TextAlign.Center)
     }
 }
 
@@ -513,8 +502,8 @@ private fun DayHeader(label: String, total: String, totalColor: Color) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp, color = Muted)
-        Text(total, fontSize = 13.sp, color = totalColor)
+        Text(label, style = AppType.Label, fontWeight = FontWeight.Bold, color = InkSoft)
+        Text(total, style = AppType.Meta, color = totalColor)
     }
 }
 
@@ -553,7 +542,8 @@ private fun AdvancedFiltersSheet(
             OutlinedTextField(
                 value = minText,
                 onValueChange = { minText = it },
-                label = { Text("Min (₹)") },
+                label = { Text("Min (₹)", style = AppType.Label) },
+                textStyle = AppType.Item,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 isError = min.invalid,
                 supportingText = min.supportingText,
@@ -563,10 +553,11 @@ private fun AdvancedFiltersSheet(
             OutlinedTextField(
                 value = maxText,
                 onValueChange = { maxText = it },
-                label = { Text("Max (₹)") },
+                label = { Text("Max (₹)", style = AppType.Label) },
+                textStyle = AppType.Item,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 isError = max.invalid || inverted,
-                supportingText = if (inverted) {{ Text("Less than min") }} else max.supportingText,
+                supportingText = if (inverted) {{ Text("Less than min", style = AppType.Caption) }} else max.supportingText,
                 modifier = Modifier.weight(1f),
                 shape = FieldShape, colors = fieldColors()
             )
@@ -583,7 +574,7 @@ private fun AdvancedFiltersSheet(
 
 @Composable
 private fun FieldLabel(text: String) {
-    Text(text, fontSize = 13.sp, color = Muted, modifier = Modifier.padding(bottom = 6.dp))
+    Text(text, style = AppType.Label, color = Muted, modifier = Modifier.padding(bottom = 6.dp))
 }
 
 /** A text action centred under a sheet's buttons: Pink for a destructive one. */
@@ -615,8 +606,7 @@ private fun BulkActionsToolbar(
         }
         Text(
             text = "$selectedCount selected",
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
+            style = AppType.Button,
             color = Deep,
             modifier = Modifier.weight(1f)
         )
@@ -655,13 +645,13 @@ private fun BasicSearchField(value: String, onValueChange: (String) -> Unit, mod
         value = value,
         onValueChange = onValueChange,
         modifier = modifier,
-        textStyle = LocalTextStyle.current.copy(color = Ink, fontSize = 15.sp),
+        textStyle = AppType.Item.copy(color = Ink),
         singleLine = true,
         cursorBrush = androidx.compose.ui.graphics.SolidColor(Gold),
         decorationBox = { innerTextField ->
             Box(contentAlignment = Alignment.CenterStart) {
                 if (value.isEmpty()) {
-                    Text("Search merchants, notes…", color = Whisper, fontSize = 15.sp)
+                    Text("Search merchants, notes…", style = AppType.Body, color = Whisper)
                 }
                 innerTextField()
             }
@@ -706,7 +696,7 @@ private fun ExpenseRowItem(
                 onClick = { if (isSelectionMode) onSelect() else if (isPending) onCategorize() else onEdit() },
                 onLongClick = onSelect
             ),
-        actions = { AmountAndActions("₹${fmtINR(expense.amount)}", Ink, showActions = !isSelectionMode, onEdit, onDelete) }
+        actions = { AmountAndActions(rupees(expense.amount), Ink, showActions = !isSelectionMode, onEdit, onDelete) }
     )
 }
 
@@ -714,7 +704,7 @@ private fun ExpenseRowItem(
 @Composable
 private fun AmountAndActions(amount: String, color: Color, showActions: Boolean, onEdit: () -> Unit, onDelete: () -> Unit) {
     Column(horizontalAlignment = Alignment.End) {
-        Text(amount, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = color, maxLines = 1)
+        Text(amount, style = AppType.Amount, color = color, maxLines = 1)
         if (showActions) {
             Row {
                 IconButton(onClick = onEdit, modifier = Modifier.size(28.dp)) {
@@ -753,7 +743,8 @@ private fun CategoryDropdown(text: String, categories: List<Category>, pendingLa
             value = text,
             onValueChange = {},
             readOnly = true,
-            label = { Text("Category") },
+            label = { Text("Category", style = AppType.Label) },
+            textStyle = AppType.Item,
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
             modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true),
             shape = FieldShape, colors = fieldColors()
@@ -761,13 +752,13 @@ private fun CategoryDropdown(text: String, categories: List<Category>, pendingLa
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, containerColor = Field) {
             if (pendingLabel != null) {
                 DropdownMenuItem(
-                    text = { Text(pendingLabel, color = Muted) },
+                    text = { Text(pendingLabel, style = AppType.Body, color = Muted) },
                     onClick = { onSelect(-1L); expanded = false }
                 )
             }
             parents.forEach { parent ->
                 DropdownMenuItem(
-                    text = { Text("${parent.emoji} ${parent.name}", fontWeight = FontWeight.SemiBold) },
+                    text = { Text("${parent.emoji} ${parent.name}", style = AppType.Item) },
                     onClick = { onSelect(parent.id); expanded = false }
                 )
                 childrenMap[parent.id]?.forEach { child ->
@@ -775,7 +766,7 @@ private fun CategoryDropdown(text: String, categories: List<Category>, pendingLa
                         text = {
                             Row {
                                 Spacer(Modifier.width(16.dp))
-                                Text("↳ ${child.emoji} ${child.name}")
+                                Text("↳ ${child.emoji} ${child.name}", style = AppType.Body)
                             }
                         },
                         onClick = { onSelect(child.id); expanded = false }
@@ -791,7 +782,8 @@ private fun NotesAndTags(description: String, onDescription: (String) -> Unit, t
     OutlinedTextField(
         value = description,
         onValueChange = onDescription,
-        label = { Text("Notes (optional)") },
+        label = { Text("Notes (optional)", style = AppType.Label) },
+        textStyle = AppType.Item,
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
         shape = FieldShape, colors = fieldColors()
@@ -799,7 +791,8 @@ private fun NotesAndTags(description: String, onDescription: (String) -> Unit, t
     OutlinedTextField(
         value = tags,
         onValueChange = onTags,
-        label = { Text(tagsLabel) },
+        label = { Text(tagsLabel, style = AppType.Label) },
+        textStyle = AppType.Item,
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
         shape = FieldShape, colors = fieldColors()
@@ -965,15 +958,15 @@ private fun EditIncomeSheet(
 @Composable
 private fun IncomeList(groups: List<DayGroup<Income>>, hasAny: Boolean, showDayHeaders: Boolean, onEdit: (Income) -> Unit, onDelete: (Income) -> Unit) {
     when {
-        !hasAny -> EmptyText("No income yet.\nTap Add income, or add your salary as recurring income in Plan → Bills & Reminders.")
-        groups.isEmpty() -> EmptyText("No income matches your search.")
+        !hasAny -> CenteredEmptyState("No income yet", "Tap Add income, or add your salary as recurring income in Plan → Bills & Reminders.")
+        groups.isEmpty() -> CenteredEmptyState("No income matches your search")
         else -> LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = ScreenPadding, end = ScreenPadding, bottom = 80.dp)
         ) {
             groups.forEach { dayGroup ->
                 if (showDayHeaders) {
-                    item(key = "income_header_${dayGroup.key}") { DayHeader(dayGroup.label, "+₹${fmtINR(dayGroup.total)}", Mint) }
+                    item(key = "income_header_${dayGroup.key}") { DayHeader(dayGroup.label, "+${rupees(dayGroup.total)}", Mint) }
                 }
                 item(key = "income_card_${dayGroup.key}") {
                     Column {
@@ -986,7 +979,7 @@ private fun IncomeList(groups: List<DayGroup<Income>>, hasAny: Boolean, showDayH
                                 trailing = "",
                                 onClick = { onEdit(income) },
                                 actions = {
-                                    AmountAndActions("+₹${fmtINR(income.amount)}", Mint, showActions = true, { onEdit(income) }, { onDelete(income) })
+                                    AmountAndActions("+${rupees(income.amount)}", Mint, showActions = true, { onEdit(income) }, { onDelete(income) })
                                 }
                             )
                         }
@@ -1010,7 +1003,7 @@ private fun DatePickerField(selectedUtcMidnight: Long, onDateSelected: (Long) ->
             .format(Date(selectedUtcMidnight))
     }
     FieldBox("Date", onClick = { showPicker = true }) {
-        Text(displayText, fontSize = 15.sp, color = Ink)
+        Text(displayText, style = AppType.Item, color = Ink)
     }
     if (showPicker) {
         val state = rememberDatePickerState(
@@ -1023,9 +1016,9 @@ private fun DatePickerField(selectedUtcMidnight: Long, onDateSelected: (Long) ->
                 TextButton(onClick = {
                     state.selectedDateMillis?.let { onDateSelected(it) }
                     showPicker = false
-                }) { Text("OK") }
+                }) { Text("OK", style = AppType.Action) }
             },
-            dismissButton = { TextButton(onClick = { showPicker = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { showPicker = false }) { Text("Cancel", style = AppType.Action) } }
         ) { DatePicker(state = state) }
     }
 }
@@ -1035,7 +1028,7 @@ private fun <T> groupByDay(expenses: List<T>, sortByAmount: Boolean, dateOf: (T)
     if (expenses.isEmpty()) return emptyList()
 
     if (sortByAmount) {
-        return listOf(DayGroup(key = "by_amount", label = "HIGHEST AMOUNT", items = expenses.sortedByDescending(amountOf), total = expenses.sumOf(amountOf)))
+        return listOf(DayGroup(key = "by_amount", label = "Highest amount", items = expenses.sortedByDescending(amountOf), total = expenses.sumOf(amountOf)))
     }
 
     val todayCal = Calendar.getInstance()
@@ -1056,9 +1049,9 @@ private fun <T> groupByDay(expenses: List<T>, sortByAmount: Boolean, dateOf: (T)
                 set(Calendar.DAY_OF_MONTH, key.third)
             }
             val label = when {
-                isSameDay(c, todayCal) -> "TODAY"
-                isSameDay(c, yesterdayCal) -> "YESTERDAY"
-                else -> SimpleDateFormat("EEE d MMM", Locale.getDefault()).format(c.time).uppercase()
+                isSameDay(c, todayCal) -> "Today"
+                isSameDay(c, yesterdayCal) -> "Yesterday"
+                else -> SimpleDateFormat("EEE d MMM", Locale.getDefault()).format(c.time)
             }
             DayGroup(key = "${key.first}_${key.second}_${key.third}", label = label, items = items.sortedByDescending(dateOf), total = items.sumOf(amountOf))
         }

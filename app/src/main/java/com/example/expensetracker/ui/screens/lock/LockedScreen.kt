@@ -9,10 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.expensetracker.ui.components.PrimaryButton
 import com.example.expensetracker.ui.components.ScreenPadding
 import com.example.expensetracker.ui.mascot.LocalMascotEnabled
@@ -34,10 +32,10 @@ fun LockedScreen(message: String?, onUnlock: () -> Unit) {
             Mascot(MascotMood.Asleep, Modifier.width(150.dp))
             Spacer(Modifier.height(14.dp))
         }
-        Text("Locked", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+        Text("Locked", style = AppType.PageTitle, color = Ink)
         Spacer(Modifier.height(6.dp))
         Text(message ?: "Unlock with your fingerprint, face or screen lock.",
-            fontSize = 13.sp, color = if (message != null) Pink else Muted, textAlign = TextAlign.Center)
+            style = AppType.Body, color = if (message != null) Pink else Muted, textAlign = TextAlign.Center)
         Spacer(Modifier.height(26.dp))
         PrimaryButton("Unlock", onUnlock, modifier = Modifier.width(200.dp))
     }

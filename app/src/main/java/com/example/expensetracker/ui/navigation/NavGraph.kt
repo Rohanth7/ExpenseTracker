@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.expensetracker.ui.theme.Deep
+import com.example.expensetracker.ui.theme.AppType
 import com.example.expensetracker.ui.theme.Gold
 import com.example.expensetracker.ui.theme.Muted
 import com.example.expensetracker.ui.theme.Paper
@@ -105,7 +106,7 @@ private fun RowScope.TabItem(screen: Screen, icon: ImageVector, selected: Boolea
         selected = selected,
         onClick = onClick,
         icon = { Icon(icon, screen.label) },
-        label = { Text(screen.label) },
+        label = { Text(screen.label, style = AppType.Caption) },
         colors = NavigationBarItemDefaults.colors(
             selectedIconColor = Gold,
             selectedTextColor = Gold,

@@ -14,11 +14,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.expensetracker.data.db.entity.Category
 import com.example.expensetracker.data.db.entity.Expense
 import com.example.expensetracker.data.db.entity.Loan
@@ -28,7 +26,7 @@ import com.example.expensetracker.ui.screens.dashboard.LoanProgress
 import com.example.expensetracker.ui.theme.*
 import com.example.expensetracker.ui.util.AmountCalculator
 import com.example.expensetracker.ui.util.AmountField
-import com.example.expensetracker.ui.util.fmtINR
+import com.example.expensetracker.ui.util.rupees
 import com.example.expensetracker.ui.util.parseColor
 import com.example.expensetracker.ui.util.rememberAmountInputState
 
@@ -100,15 +98,15 @@ fun CategorizeScreen(
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         MCard {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Paid to ${exp.description.take(60)}", fontSize = 13.sp, color = Muted, textAlign = TextAlign.Center)
+                Text("Paid to ${exp.description.take(60)}", style = AppType.Meta, color = Muted, textAlign = TextAlign.Center)
                 // The amount can be corrected where it is filed (a category or a goal); an EMI is linked as it was read.
                 when {
-                    mode == CategorizeMode.Category -> AmountField(amount, large = true)
-                    mode == CategorizeMode.Savings && savingsGoals.isNotEmpty() -> AmountField(savingsAmount, label = "Amount to add (₹)", large = true)
-                    else -> BigNumber("₹${fmtINR(exp.amount)}", size = 32)
+                    mode == CategorizeMode.Category -> AmountField(amount)
+                    mode == CategorizeMode.Savings && savingsGoals.isNotEmpty() -> AmountField(savingsAmount, label = "Amount to add (₹)")
+                    else -> BigNumber(rupees(exp.amount), size = 32)
                 }
                 if (exp.rawSms != null) {
-                    Text(exp.rawSms.take(100), fontSize = 13.sp, color = Muted, textAlign = TextAlign.Center)
+                    Text(exp.rawSms.take(100), style = AppType.Meta, color = Muted, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -124,21 +122,22 @@ fun CategorizeScreen(
                 OutlinedTextField(
                     value = tags,
                     onValueChange = { tags = it },
-                    label = { Text("Tags (e.g. #vacation)") },
+                    label = { Text("Tags (e.g. #vacation)", style = AppType.Label) },
+                    textStyle = AppType.Item,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     shape = FieldShape, colors = fieldColors()
                 )
             }
             CategorizeMode.LoanEmi ->
-                if (loans.isEmpty()) NothingToLink("No loans added yet", "Add a loan in Plan → Loans & EMIs")
+                if (loans.isEmpty()) EmptyState("No loans added yet", "Add a loan in Plan → Loans & EMIs")
                 else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     loans.forEach { loan ->
                         LoanTile(loan = loan, selected = loan.id == selectedLoanId, onClick = { selectedLoanId = loan.id })
                     }
                 }
             CategorizeMode.Savings ->
-                if (savingsGoals.isEmpty()) NothingToLink("No savings goals added yet", "Add a goal on the Home screen")
+                if (savingsGoals.isEmpty()) EmptyState("No savings goals added yet", "Add a goal on the Home screen")
                 else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     savingsGoals.forEach { goal ->
                         SavingsGoalTile(goal = goal, selected = goal.id == selectedGoalId, onClick = { selectedGoalId = goal.id })
@@ -175,14 +174,14 @@ fun CategorizeScreen(
             AppAlertDialog(
                 onDismissRequest = { confirmDismiss = false },
                 containerColor = Paper, titleContentColor = Ink, textContentColor = Muted,
-                title = { Text("Delete this expense?") },
-                text = { Text("\"${exp.description.take(60)}\" will be removed from your expenses. This can't be undone.") },
+                title = { Text("Delete this expense?", style = AppType.SheetTitle) },
+                text = { Text("\"${exp.description.take(60)}\" will be removed from your expenses. This can't be undone.", style = AppType.Body) },
                 confirmButton = {
                     TextButton(onClick = { confirmDismiss = false; viewModel.dismissExpense(exp, onDone) }) {
-                        Text("Delete", color = Pink)
+                        Text("Delete", style = AppType.Action, color = Pink)
                     }
                 },
-                dismissButton = { TextButton(onClick = { confirmDismiss = false }) { Text("Cancel", color = Muted) } }
+                dismissButton = { TextButton(onClick = { confirmDismiss = false }) { Text("Cancel", style = AppType.Action, color = Muted) } }
             )
         }
     }
@@ -220,21 +219,12 @@ private fun CategoryGrid(categories: List<Category>, selectedCategoryId: Long, o
         blocks.forEach { (heading, tiles) ->
             if (heading != null) {
                 Text(
-                    "${heading.emoji} ${heading.name}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Muted,
+                    "${heading.emoji} ${heading.name}", style = AppType.Label, color = Muted,
                     modifier = Modifier.padding(top = 6.dp)
                 )
             }
             TileRows(tiles)
         }
-    }
-}
-
-@Composable
-private fun NothingToLink(title: String, hint: String) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(title, fontSize = 15.sp, color = Ink)
-        Spacer(Modifier.height(6.dp))
-        Text(hint, fontSize = 13.sp, color = Muted)
     }
 }
 
@@ -253,7 +243,7 @@ private fun CategoryTile(category: Category, selected: Boolean, onClick: () -> U
     ) {
         Box(Modifier.size(22.dp).clip(RoundedCornerShape(8.dp)).background(parseColor(category.colorHex)))
         Spacer(Modifier.height(6.dp))
-        Text(category.name, fontSize = 13.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(category.name, style = AppType.Meta, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -265,10 +255,10 @@ private fun LoanTile(loan: Loan, selected: Boolean, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(loan.emoji, fontSize = 22.sp)
+        Text(loan.emoji, style = AppType.SheetTitle)
         Column(modifier = Modifier.weight(1f)) {
-            Text(loan.name, fontSize = 15.sp, color = Ink)
-            Text("EMI ₹${fmtINR(loan.monthlyEmi)} · $remainingMonths months left", fontSize = 13.sp, color = Muted)
+            Text(loan.name, style = AppType.Item, color = Ink)
+            Text("EMI ${rupees(loan.monthlyEmi)} · $remainingMonths months left", style = AppType.Meta, color = Muted)
         }
     }
 }
@@ -278,8 +268,8 @@ private fun SavingsGoalTile(goal: SavingsGoal, selected: Boolean, onClick: () ->
     val progress = if (goal.targetAmount > 0) (goal.currentAmount / goal.targetAmount).toFloat() else 0f
     Column(modifier = Modifier.tile(selected, onClick).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(goal.name, fontSize = 15.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Text("₹${fmtINR(goal.currentAmount)} of ₹${fmtINR(goal.targetAmount)}", fontSize = 13.sp, color = Muted)
+            Text(goal.name, style = AppType.Item, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text("${rupees(goal.currentAmount)} of ${rupees(goal.targetAmount)}", style = AppType.Meta, color = Muted)
         }
         ProgressBar(progress, Mint)
     }

@@ -63,7 +63,7 @@ class ExpensesFiltersTest {
 
     private fun shows(text: String) = compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
 
-    /** B-09: "THIS WEEK" was summed from the filtered list, so a search changed the week's total. */
+    /** B-09: "This week" was summed from the filtered list, so a search changed the week's total. */
     @Test fun theWeekTotalIgnoresSearchAndFilters() {
         // Unfiltered, today's total says the same; filtered, only the week's does
         assertTrue(shows("₹1,330"))

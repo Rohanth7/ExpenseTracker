@@ -29,6 +29,7 @@ import com.example.expensetracker.ui.mascot.LocalMascotEnabled
 import com.example.expensetracker.ui.mascot.MascotEnabled
 import com.example.expensetracker.ui.screens.lock.LockedScreen
 import com.example.expensetracker.ui.theme.Ink
+import com.example.expensetracker.ui.theme.AppType
 import com.example.expensetracker.ui.theme.Gold
 import com.example.expensetracker.ui.theme.Muted
 import com.example.expensetracker.ui.theme.Paper
@@ -135,11 +136,11 @@ class MainActivity : FragmentActivity() {
                             AppAlertDialog(
                                 onDismissRequest = { showLockTurnedOff = false },
                                 containerColor = Paper, titleContentColor = Ink, textContentColor = Muted,
-                                title = { Text("App lock turned off") },
+                                title = { Text("App lock turned off", style = AppType.SheetTitle) },
                                 text = { Text("This phone no longer has a screen lock, so Thriftpot can't ask for one. " +
                                     "Set up a PIN, pattern or fingerprint in Android settings, then turn the lock " +
-                                    "back on in Settings → Preferences.") },
-                                confirmButton = { TextButton(onClick = { showLockTurnedOff = false }) { Text("OK", color = Gold) } }
+                                    "back on in Settings → Preferences.", style = AppType.Body) },
+                                confirmButton = { TextButton(onClick = { showLockTurnedOff = false }) { Text("OK", style = AppType.Action, color = Gold) } }
                             )
                         }
                     }

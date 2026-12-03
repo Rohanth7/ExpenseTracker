@@ -33,7 +33,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.expensetracker.data.budget.Budget
 import com.example.expensetracker.data.db.entity.SavingsGoal
 import com.example.expensetracker.data.period.BudgetPeriod
@@ -44,7 +43,7 @@ import com.example.expensetracker.ui.mascot.Mascot
 import com.example.expensetracker.ui.mascot.MascotVoice
 import com.example.expensetracker.ui.theme.*
 import com.example.expensetracker.ui.util.AmountCalculator
-import com.example.expensetracker.ui.util.fmtINR
+import com.example.expensetracker.ui.util.rupees
 import com.example.expensetracker.ui.util.formatLimitInput
 import com.example.expensetracker.ui.util.parseAmountOrZero
 import com.example.expensetracker.ui.util.rememberAmountText
@@ -126,8 +125,8 @@ fun DashboardScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Auto-tracking is off", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-                        Text("Payments won't be logged automatically. Tap to turn it on.", fontSize = 13.sp, color = Muted)
+                        Text("Auto-tracking is off", style = AppType.Item, color = Ink)
+                        Text("Payments won't be logged automatically. Tap to turn it on.", style = AppType.Meta, color = Muted)
                     }
                     TextAction("Enable", onEnableTracking, color = Pink)
                 }
@@ -139,8 +138,8 @@ fun DashboardScreen(
                 when {
                     !isCurrentMonth -> {
                         Spacer(Modifier.height(16.dp))
-                        Text("Spent in ${state.monthLabel}", fontSize = 13.sp, color = Muted)
-                        BigNumber("₹${fmtINR(state.totalSpent)}")
+                        Text("Spent in ${state.monthLabel}", style = AppType.Label, color = Muted)
+                        BigNumber(rupees(state.totalSpent))
                     }
                     !hasIncome -> {
                         Spacer(Modifier.height(16.dp))
@@ -148,8 +147,8 @@ fun DashboardScreen(
                             Mascot(say.mood, Modifier.width(96.dp))
                             Spacer(Modifier.height(8.dp))
                         }
-                        Text("Spent this month", fontSize = 13.sp, color = Muted)
-                        BigNumber("₹${fmtINR(state.totalSpent)}")
+                        Text("Spent this month", style = AppType.Label, color = Muted)
+                        BigNumber(rupees(state.totalSpent))
                         TextAction("Set your monthly income", { showIncomeDialog = true })
                         if (say != null) SpeechLine(say.line)
                     }
@@ -161,17 +160,17 @@ fun DashboardScreen(
                             if (say != null) Mascot(say.mood, Modifier.width(92.dp).align(Alignment.BottomCenter).offset(y = 4.dp))
                         }
                         Spacer(Modifier.height(8.dp))
-                        Text(if (over) "Over this month" else "Free to spend", fontSize = 13.sp, color = Muted)
-                        BigNumber("₹${fmtINR(if (over) -freeToSpend else freeToSpend)}", color = if (over) Pink else Ink)
+                        Text(if (over) "Over this month" else "Free to spend", style = AppType.Label, color = Muted)
+                        BigNumber(rupees(if (over) -freeToSpend else freeToSpend), color = if (over) Pink else Ink)
                         if (over) {
-                            Text("$daysLeft ${if (daysLeft == 1) "day" else "days"} until the month resets", fontSize = 13.sp, color = Muted)
+                            Text("$daysLeft ${if (daysLeft == 1) "day" else "days"} until the month resets", style = AppType.Meta, color = Muted)
                         } else {
                             Text(
                                 buildAnnotatedString {
-                                    withStyle(SpanStyle(color = Gold, fontWeight = FontWeight.SemiBold)) { append("₹${fmtINR(kotlin.math.floor(state.safeToSpendToday))} a day") }
+                                    withStyle(SpanStyle(color = Gold, fontWeight = FontWeight.SemiBold)) { append(rupees(kotlin.math.floor(state.safeToSpendToday)) + " a day") }
                                     withStyle(SpanStyle(color = Muted)) { append(" · $daysLeft ${if (daysLeft == 1) "day" else "days"} left") }
                                 },
-                                fontSize = 13.sp
+                                style = AppType.Meta
                             )
                         }
                         if (say != null) SpeechLine(say.line)
@@ -194,9 +193,9 @@ fun DashboardScreen(
                 ) {
                     Text(
                         "${state.pendingCount} ${pendingBannerText(state.pendingCount)}",
-                        fontSize = 15.sp, color = Color.White, modifier = Modifier.weight(1f)
+                        style = AppType.Body, color = Color.White, modifier = Modifier.weight(1f)
                     )
-                    Text("Sort →", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                    Text("Sort →", style = AppType.Action, color = Color.White)
                 }
             }
         }
@@ -217,14 +216,14 @@ fun DashboardScreen(
             item {
                 SectionLabel("Cash flow this month")
                 MCard {
-                    CashFlowRow("Income", fmtINR(state.monthlyIncome), valueColor = Mint, onClick = { showIncomeDialog = true })
-                    CashFlowRow("Spent so far", "− ${fmtINR(state.totalSpent)}")
-                    if (state.hasCommitments) CashFlowRow("Bills and EMI still due", "− ${fmtINR(stillDue)}")
+                    CashFlowRow("Income", rupees(state.monthlyIncome), valueColor = Mint, onClick = { showIncomeDialog = true })
+                    CashFlowRow("Spent so far", rupees(-state.totalSpent))
+                    if (state.hasCommitments) CashFlowRow("Bills and EMI still due", rupees(-stillDue))
                     Spacer(Modifier.height(6.dp))
                     RowDivider()
                     Spacer(Modifier.height(6.dp))
-                    if (freeToSpend < 0) CashFlowRow("Over this month", fmtINR(-freeToSpend), valueColor = Pink, bold = true)
-                    else CashFlowRow("Free to spend", fmtINR(freeToSpend), valueColor = Gold, bold = true)
+                    if (freeToSpend < 0) CashFlowRow("Over this month", rupees(-freeToSpend), valueColor = Pink, bold = true)
+                    else CashFlowRow("Free to spend", rupees(freeToSpend), valueColor = Gold, bold = true)
                 }
             }
         }
@@ -240,7 +239,7 @@ fun DashboardScreen(
                             accent = if (item.emi != null || late) Pink else Gold,
                             title = item.name,
                             subtitle = ComingUp.subtitle(item),
-                            trailing = "₹${fmtINR(item.amount)}",
+                            trailing = rupees(item.amount),
                             subtitleColor = if (late) Pink else Muted
                         )
                     }
@@ -253,7 +252,7 @@ fun DashboardScreen(
             item {
                 MCard {
                     Text(
-                        "No goals yet. Save for your future!", color = Muted, fontSize = 13.sp,
+                        "No goals yet. Save for your future!", color = Muted, style = AppType.Meta,
                         textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                     )
                 }
@@ -277,8 +276,8 @@ fun DashboardScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             val yearly = state.subscriptions.sumOf { it.yearlyCost }
-                            Text("₹${fmtINR(Math.round(yearly / 12).toDouble())} a month", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-                            Text("${state.subscriptions.size} active · ₹${fmtINR(Math.round(yearly).toDouble())} a year", fontSize = 13.sp, color = Muted)
+                            Text(rupees(Math.round(yearly / 12).toDouble()) + " a month", style = AppType.Item, color = Ink)
+                            Text("${state.subscriptions.size} active · " + rupees(Math.round(yearly).toDouble()) + " a year", style = AppType.Meta, color = Muted)
                         }
                         Icon(Icons.Default.ChevronRight, null, tint = Ink, modifier = Modifier.size(20.dp))
                     }
@@ -288,13 +287,9 @@ fun DashboardScreen(
 
         if (state.categorySummaries.isEmpty() && state.pendingCount == 0) {
             item {
-                Text(
-                    "No expenses this month.\nTransactions from SMS will appear here.",
-                    color = Muted,
-                    textAlign = TextAlign.Center,
-                    fontSize = 13.sp,
-                    lineHeight = 20.sp,
-                    modifier = Modifier.fillMaxWidth().padding(32.dp)
+                EmptyState(
+                    title = "Nothing spent yet this month",
+                    body = "Payments from your bank SMS and UPI apps will show up here as they happen."
                 )
             }
         }
@@ -329,13 +324,16 @@ fun DashboardScreen(
 
     goalToDelete?.let { goal ->
         AppAlertDialog(onDismissRequest = { goalToDelete = null }, containerColor = Paper, titleContentColor = Ink, textContentColor = Muted,
-            title = { Text("Delete goal?") },
+            title = { Text("Delete goal?", style = AppType.SheetTitle) },
             text = {
-                Text(if (goal.currentAmount > 0) "\"${goal.name}\" and the ₹${fmtINR(goal.currentAmount)} saved in it will be removed."
-                     else "\"${goal.name}\" will be removed.")
+                Text(
+                    if (goal.currentAmount > 0) "\"${goal.name}\" and the ${rupees(goal.currentAmount)} saved in it will be removed."
+                    else "\"${goal.name}\" will be removed.",
+                    style = AppType.Body
+                )
             },
-            confirmButton = { TextButton(onClick = { viewModel.deleteSavingsGoal(goal); goalToDelete = null }) { Text("Delete", color = Pink) } },
-            dismissButton = { TextButton(onClick = { goalToDelete = null }) { Text("Cancel", color = Muted) } })
+            confirmButton = { TextButton(onClick = { viewModel.deleteSavingsGoal(goal); goalToDelete = null }) { Text("Delete", style = AppType.Action, color = Pink) } },
+            dismissButton = { TextButton(onClick = { goalToDelete = null }) { Text("Cancel", style = AppType.Action, color = Muted) } })
     }
 
     goalToUpdate?.let { goal ->
@@ -373,7 +371,7 @@ private fun MonthHeader(
             HeaderIcon(Icons.Default.ChevronLeft, "Previous month", onClick = onPrevious, alignStart = true)
             var scale by remember(label) { mutableFloatStateOf(1f) }
             Text(
-                label, fontSize = (22 * scale).sp, fontWeight = FontWeight.SemiBold, color = Ink,
+                label, style = AppType.PageTitle.copy(fontSize = AppType.PageTitle.fontSize * scale), color = Ink,
                 maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
                 // Ellipsis is the last resort: it reports as an ellipsized line, not as overflow
                 onTextLayout = { if (it.isLineEllipsized(0) && scale > 0.55f) scale *= 0.92f },
@@ -393,7 +391,7 @@ private val DialHeight = 117.dp
 @Composable
 private fun SpeechLine(line: String) {
     Text(
-        line, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Ink, textAlign = TextAlign.Center,
+        line, style = AppType.Meta, color = Ink, textAlign = TextAlign.Center,
         modifier = Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Paper)
             .padding(horizontal = 12.dp, vertical = 8.dp)
     )
@@ -419,8 +417,8 @@ private fun CashFlowRow(label: String, value: String, valueColor: Color = Ink, b
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, fontSize = 15.sp, fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal, color = Ink)
-        Text(value, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = valueColor)
+        Text(label, style = AppType.Body, fontWeight = if (bold) FontWeight.Bold else null, color = Ink)
+        Text(value, style = AppType.Amount, color = valueColor)
     }
 }
 
@@ -433,8 +431,14 @@ private fun SavingsGoalCard(
 ) {
     MCard(modifier, onClick = onAdd) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(goal.name, fontSize = 15.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Text("${fmtINR(goal.currentAmount)} of ${fmtINR(goal.targetAmount)}", fontSize = 13.sp, color = Muted)
+            Text(goal.name, style = AppType.Item, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(
+                buildAnnotatedString {
+                    withStyle(SpanStyle(color = Ink, fontWeight = FontWeight.Bold)) { append(rupees(goal.currentAmount)) }
+                    append(" of ${rupees(goal.targetAmount)}")
+                },
+                style = AppType.Meta, color = Muted
+            )
             Icon(
                 Icons.Outlined.DeleteOutline, "Delete goal ${goal.name}", tint = Muted,
                 modifier = Modifier.padding(start = 10.dp).size(20.dp).clickable(onClick = onDelete)
@@ -455,7 +459,7 @@ internal fun AddGoalDialog(onDismiss: () -> Unit, onConfirm: (String, Double) ->
     AppAlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Paper,
-        title = { Text("New Savings Goal", color = Ink) },
+        title = { Text("New Savings Goal", style = AppType.SheetTitle, color = Ink) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
@@ -483,9 +487,9 @@ internal fun AddGoalDialog(onDismiss: () -> Unit, onConfirm: (String, Double) ->
             TextButton(onClick = {
                 val amt = targetText.value ?: return@TextButton
                 onConfirm(name.trim(), amt)
-            }, enabled = canCreate) { Text("Create", color = if (canCreate) Gold else Muted) }
+            }, enabled = canCreate) { Text("Create", style = AppType.Action, color = if (canCreate) Gold else Muted) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = Muted) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", style = AppType.Action, color = Muted) } }
     )
 }
 
@@ -502,14 +506,14 @@ private fun DepositDialog(
     AppAlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Paper,
-        title = { Text("Add to \"$goalName\"", color = Ink) },
+        title = { Text("Add to \"$goalName\"", style = AppType.SheetTitle, color = Ink) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = amount,
                     onValueChange = { amount = it },
                     label = { Text("Amount (₹)") },
-                    placeholder = if (surplus > 0) ({ Text("e.g. ₹${fmtINR(surplus)}", color = Muted) }) else null,
+                    placeholder = if (surplus > 0) ({ Text("e.g. " + rupees(surplus), color = Muted) }) else null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     isError = amountText.invalid,
@@ -519,8 +523,8 @@ private fun DepositDialog(
                 )
                 if (surplus > 0) {
                     Text(
-                        "Monthly surplus: ₹${fmtINR(surplus)}",
-                        fontSize = 13.sp,
+                        "Monthly surplus: " + rupees(surplus),
+                        style = AppType.Meta,
                         color = Muted
                     )
                 }
@@ -529,9 +533,9 @@ private fun DepositDialog(
         confirmButton = {
             TextButton(onClick = {
                 amountText.value?.let(onConfirm)
-            }, enabled = amountText.value != null) { Text("Add", color = if (amountText.value != null) Gold else Muted) }
+            }, enabled = amountText.value != null) { Text("Add", style = AppType.Action, color = if (amountText.value != null) Gold else Muted) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = Muted) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", style = AppType.Action, color = Muted) } }
     )
 }
 
@@ -544,7 +548,7 @@ private fun IncomeDialog(currentIncome: Double, monthWithIncome: String?, onDism
     AppAlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Paper,
-        title = { Text("Expected monthly income", color = Ink) },
+        title = { Text("Expected monthly income", style = AppType.SheetTitle, color = Ink) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -561,16 +565,16 @@ private fun IncomeDialog(currentIncome: Double, monthWithIncome: String?, onDism
                 Text(
                     if (monthWithIncome != null) "Not used for $monthWithIncome: it has income logged or on its way, so the forecast uses that."
                     else "Used until you log income. Add your salary as recurring income in Plan → Bills & Reminders.",
-                    fontSize = 13.sp, color = Muted
+                    style = AppType.Body, color = Muted
                 )
             }
         },
         confirmButton = {
             TextButton(onClick = {
                 income.value?.let(onConfirm)
-            }, enabled = income.value != null) { Text("Save", color = if (income.value != null) Gold else Muted) }
+            }, enabled = income.value != null) { Text("Save", style = AppType.Action, color = if (income.value != null) Gold else Muted) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = Muted) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", style = AppType.Action, color = Muted) } }
     )
 }
 
@@ -579,9 +583,7 @@ private fun NotificationBottomSheet(items: List<NotifItem>, onDismiss: () -> Uni
     MSheet(onDismiss) {
         SheetTitle("Needs your attention")
         if (items.isEmpty()) {
-            MCard {
-                Text("You're all caught up!", fontSize = 13.sp, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
-            }
+            EmptyState(title = "You're all caught up!", body = "Nothing needs your attention right now.")
         } else {
             NotifSection("Recent captures", items.filter { it.type == NotifType.CAPTURE }, first = true)
             NotifSection("Budget alerts", items.filter { it.type == NotifType.BUDGET })
@@ -593,7 +595,7 @@ private fun NotificationBottomSheet(items: List<NotifItem>, onDismiss: () -> Uni
 @Composable
 private fun NotifSection(label: String, items: List<NotifItem>, first: Boolean = false) {
     if (items.isEmpty()) return
-    if (first) Text(label.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp, color = Muted, modifier = Modifier.padding(bottom = 8.dp))
+    if (first) Text(label, style = AppType.Section, color = Ink, modifier = Modifier.padding(bottom = 8.dp))
     else SectionLabel(label)
     MCard(padding = RowCardPadding) {
         items.forEachIndexed { i, item ->

@@ -16,12 +16,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.expensetracker.data.budget.Budget
 import com.example.expensetracker.data.db.entity.Bill
 import com.example.expensetracker.data.db.entity.Category
@@ -33,7 +30,6 @@ import com.example.expensetracker.ui.screens.dashboard.LoanProgress
 import com.example.expensetracker.ui.theme.*
 import com.example.expensetracker.ui.util.AmountCalculator
 import com.example.expensetracker.ui.util.AmountField
-import com.example.expensetracker.ui.util.fmtINR
 import com.example.expensetracker.ui.util.formatLimitInput
 import com.example.expensetracker.ui.util.oneCharacter
 import com.example.expensetracker.ui.util.parseAmountOrZero
@@ -42,6 +38,7 @@ import com.example.expensetracker.ui.util.parseLimitInput
 import com.example.expensetracker.ui.util.rememberAmountInputState
 import com.example.expensetracker.ui.util.rememberAmountText
 import com.example.expensetracker.ui.util.rememberSaveableItem
+import com.example.expensetracker.ui.util.rupees
 import com.example.expensetracker.ui.util.wholeNumberIn
 import java.util.Calendar
 
@@ -73,7 +70,7 @@ internal fun PlanFrontPage(
         item {
             SectionLabel("Monthly limits", action = "Manage", onAction = { onNavigate(SettingsPage.CategoryBudgets) })
             if (budgets.isEmpty()) {
-                MCard { Text("No limits yet. Set one to get a warning before you overspend.", fontSize = 13.sp, color = Muted) }
+                MCard { Text("No limits yet. Set one to get a warning before you overspend.", style = AppType.Meta, color = Muted) }
             } else {
                 MCard(padding = RowCardPadding) {
                     budgets.forEachIndexed { i, budget ->
@@ -88,7 +85,7 @@ internal fun PlanFrontPage(
             SectionLabel("Bills and reminders", action = "All bills", onAction = { onNavigate(SettingsPage.Bills) })
             val shown = bills.filter { it.isEnabled }.take(3)
             if (shown.isEmpty()) {
-                MCard { Text("No bills set up", fontSize = 13.sp, color = Muted) }
+                MCard { Text("No bills set up", style = AppType.Meta, color = Muted) }
             } else {
                 MCard(padding = RowCardPadding) {
                     shown.forEachIndexed { i, bill ->
@@ -97,7 +94,7 @@ internal fun PlanFrontPage(
                             accent = categories.find { it.id == bill.categoryId }?.let { parseColor(it.colorHex) } ?: Gold,
                             title = bill.name,
                             subtitle = billSchedule(bill),
-                            trailing = "₹${fmtINR(bill.amount)}"
+                            trailing = rupees(bill.amount)
                         )
                     }
                 }
@@ -106,7 +103,7 @@ internal fun PlanFrontPage(
 
         item { SectionLabel("Loans and EMIs", action = "All loans", onAction = { onNavigate(SettingsPage.Loans) }) }
         if (loans.isEmpty()) {
-            item { MCard { Text("No loans tracked", fontSize = 13.sp, color = Muted) } }
+            item { MCard { Text("No loans tracked", style = AppType.Meta, color = Muted) } }
         } else {
             items(loans.size) { i ->
                 val loan = loans[i]
@@ -114,8 +111,8 @@ internal fun PlanFrontPage(
                 val paid = LoanProgress.paid(loan, System.currentTimeMillis())
                 MCard(Modifier.padding(top = if (i == 0) 0.dp else 10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(loan.name, fontSize = 15.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        Text("$paid of ${loan.tenureMonths} paid", fontSize = 13.sp, color = Muted)
+                        Text(loan.name, style = AppType.Item, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        Text("$paid of ${loan.tenureMonths} paid", style = AppType.Meta, color = Muted)
                     }
                     Spacer(Modifier.height(8.dp))
                     ProgressBar(paid.toFloat() / loan.tenureMonths, Pink)
@@ -134,13 +131,6 @@ internal fun PlanFrontPage(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun EmptyCard(text: String) {
-    MCard {
-        Text(text, fontSize = 13.sp, color = Muted, textAlign = TextAlign.Center, lineHeight = 19.sp, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
     }
 }
 
@@ -165,12 +155,12 @@ internal fun CategoryBudgetsSubPage(
             SectionLabel("Monthly limits")
             Text(
                 "Set a monthly cap per category. You'll be alerted when spending approaches or exceeds the limit. A subcategory's spending counts toward its own limit and its category's.",
-                fontSize = 13.sp, color = Muted, lineHeight = 19.sp,
+                style = AppType.Body, color = Muted,
                 modifier = Modifier.padding(bottom = 12.dp)
             )
         }
         if (parentCategories.isEmpty()) {
-            item { EmptyCard("No categories yet.\nAdd expenses to create categories first.") }
+            item { EmptyState("No categories yet", "Add expenses to create categories first.") }
         } else {
             item {
                 MCard(padding = RowCardPadding) {
@@ -206,13 +196,13 @@ private fun CategoryLimitRow(category: Category, onClick: () -> Unit) {
             modifier = Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(parseColor(category.colorHex)),
             contentAlignment = Alignment.Center
         ) {
-            Text(category.emoji, fontSize = 16.sp)
+            Text(category.emoji, style = AppType.Item)
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(category.name, fontSize = 15.sp, color = Ink)
+            Text(category.name, style = AppType.Item, color = Ink)
             Text(
-                if (category.monthlyLimit > 0) "₹${fmtINR(category.monthlyLimit)} / month" else "No limit",
-                fontSize = 13.sp,
+                if (category.monthlyLimit > 0) "${rupees(category.monthlyLimit)} / month" else "No limit",
+                style = AppType.Meta,
                 color = if (category.monthlyLimit > 0) Gold else Muted
             )
         }
@@ -247,7 +237,7 @@ private fun CategoryLimitSheet(
             shape = FieldShape, colors = fieldColors()
         )
         if (category.monthlyLimit > 0) {
-            Text("Set to 0 or leave blank to remove the limit.", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(top = 6.dp))
+            Text("Set to 0 or leave blank to remove the limit.", style = AppType.Meta, color = Muted, modifier = Modifier.padding(top = 6.dp))
         }
         ButtonPair("Cancel", onDismiss, "Save", { parsedLimit?.let(onConfirm) }, primaryEnabled = parsedLimit != null)
     }
@@ -270,14 +260,14 @@ internal fun BillsSubPage(bills: List<Bill>, categories: List<Category>, viewMod
         item { ScreenHeader("Bills & Reminders", onBack = onBack) }
         item { SectionLabel("Bills & recurring", action = "Add +", onAction = { showAddBill = true }) }
         if (bills.isEmpty()) {
-            item { EmptyCard("No bills set up yet.\nTap Add + to track subscriptions, rent, or auto-log recurring expenses.") }
+            item { EmptyState("No bills set up yet", "Tap Add + to track subscriptions, rent, or auto-log recurring expenses.") }
         } else {
             items(bills) { bill ->
                 ScheduleRow(
                     accent = categories.find { it.id == bill.categoryId }?.let { parseColor(it.colorHex) } ?: Gold,
                     name = bill.name,
-                    detail = if (bill.autoLog) "₹${fmtINR(bill.amount)} · logs on ${BudgetPeriod.ordinal(bill.dueDayOfMonth)} of month"
-                        else "₹${fmtINR(bill.amount)} · due ${BudgetPeriod.ordinal(bill.dueDayOfMonth)} · remind ${bill.reminderDays}d before",
+                    detail = if (bill.autoLog) "${rupees(bill.amount)} · logs on ${BudgetPeriod.ordinal(bill.dueDayOfMonth)} of month"
+                        else "${rupees(bill.amount)} · due ${BudgetPeriod.ordinal(bill.dueDayOfMonth)} · remind ${bill.reminderDays}d before",
                     enabled = bill.isEnabled,
                     onToggle = { viewModel.toggleBill(bill) }, onDelete = { billToDelete = bill }, onClick = { billToEdit = bill }
                 )
@@ -286,13 +276,13 @@ internal fun BillsSubPage(bills: List<Bill>, categories: List<Category>, viewMod
         }
         item { SectionLabel("Recurring income", action = "Add +", onAction = { showAddIncome = true }) }
         if (recurringIncomes.isEmpty()) {
-            item { EmptyCard("No recurring income yet.\nAdd your salary and it's logged as income on its day each month.") }
+            item { EmptyState("No recurring income yet", "Add your salary and it's logged as income on its day each month.") }
         } else {
             items(recurringIncomes, key = { "income_${it.id}" }) { r ->
                 ScheduleRow(
                     accent = Mint,
                     name = r.name,
-                    detail = "+₹${fmtINR(r.amount)} · logged on the ${BudgetPeriod.ordinal(r.dayOfMonth)}${if (r.dayOfMonth > 28) " (or the month's last day)" else ""}",
+                    detail = "+${rupees(r.amount)} · logged on the ${BudgetPeriod.ordinal(r.dayOfMonth)}${if (r.dayOfMonth > 28) " (or the month's last day)" else ""}",
                     enabled = r.isEnabled,
                     onToggle = { viewModel.toggleRecurringIncome(r) }, onDelete = { incomeToDelete = r }, onClick = { incomeToEdit = r }
                 )
@@ -311,10 +301,10 @@ internal fun BillsSubPage(bills: List<Bill>, categories: List<Category>, viewMod
     }
     incomeToDelete?.let { r ->
         AppAlertDialog(onDismissRequest = { incomeToDelete = null }, containerColor = Paper, titleContentColor = Ink, textContentColor = Muted,
-            title = { Text("Delete recurring income?") },
-            text = { Text("\"${r.name}\" won't be logged any more. Income it already logged stays.") },
-            confirmButton = { TextButton(onClick = { viewModel.deleteRecurringIncome(r); incomeToDelete = null }) { Text("Delete", color = Pink) } },
-            dismissButton = { TextButton(onClick = { incomeToDelete = null }) { Text("Cancel", color = Muted) } })
+            title = { Text("Delete recurring income?", style = AppType.SheetTitle) },
+            text = { Text("\"${r.name}\" won't be logged any more. Income it already logged stays.", style = AppType.Body) },
+            confirmButton = { TextButton(onClick = { viewModel.deleteRecurringIncome(r); incomeToDelete = null }) { Text("Delete", color = Pink, style = AppType.Action) } },
+            dismissButton = { TextButton(onClick = { incomeToDelete = null }) { Text("Cancel", color = Muted, style = AppType.Action) } })
     }
 
     if (showAddBill) {
@@ -325,9 +315,9 @@ internal fun BillsSubPage(bills: List<Bill>, categories: List<Category>, viewMod
     }
     billToDelete?.let { bill ->
         AppAlertDialog(onDismissRequest = { billToDelete = null }, containerColor = Paper, titleContentColor = Ink, textContentColor = Muted,
-            title = { Text("Delete bill?") }, text = { Text("\"${bill.name}\" will be removed from your bill reminders.") },
-            confirmButton = { TextButton(onClick = { viewModel.deleteBill(bill); billToDelete = null }) { Text("Delete", color = Pink) } },
-            dismissButton = { TextButton(onClick = { billToDelete = null }) { Text("Cancel", color = Muted) } })
+            title = { Text("Delete bill?", style = AppType.SheetTitle) }, text = { Text("\"${bill.name}\" will be removed from your bill reminders.", style = AppType.Body) },
+            confirmButton = { TextButton(onClick = { viewModel.deleteBill(bill); billToDelete = null }) { Text("Delete", color = Pink, style = AppType.Action) } },
+            dismissButton = { TextButton(onClick = { billToDelete = null }) { Text("Cancel", color = Muted, style = AppType.Action) } })
     }
     billToEdit?.let { bill ->
         EditBillDialog(bill = bill, categories = categories, onDismiss = { billToEdit = null },
@@ -363,7 +353,7 @@ internal fun LoansSubPage(loans: List<Loan>, viewModel: SettingsViewModel, modif
         item { ScreenHeader("Loans & EMIs", onBack = onBack) }
         item { SectionLabel("Loans", action = "Add +", onAction = { showAddLoan = true }) }
         if (loans.isEmpty()) {
-            item { EmptyCard("No loans tracked.\nTap Add + to monitor EMI progress.") }
+            item { EmptyState("No loans tracked", "Tap Add + to monitor EMI progress.") }
         } else {
             items(loans) { loan ->
                 LoanRow(loan = loan, onDelete = { loanToDelete = loan }, onClick = { loanToEdit = loan })
@@ -380,9 +370,9 @@ internal fun LoansSubPage(loans: List<Loan>, viewModel: SettingsViewModel, modif
     }
     loanToDelete?.let { loan ->
         AppAlertDialog(onDismissRequest = { loanToDelete = null }, containerColor = Paper, titleContentColor = Ink, textContentColor = Muted,
-            title = { Text("Delete loan?") }, text = { Text("\"${loan.name}\" will be removed from your EMI tracker.") },
-            confirmButton = { TextButton(onClick = { viewModel.deleteLoan(loan); loanToDelete = null }) { Text("Delete", color = Pink) } },
-            dismissButton = { TextButton(onClick = { loanToDelete = null }) { Text("Cancel", color = Muted) } })
+            title = { Text("Delete loan?", style = AppType.SheetTitle) }, text = { Text("\"${loan.name}\" will be removed from your EMI tracker.", style = AppType.Body) },
+            confirmButton = { TextButton(onClick = { viewModel.deleteLoan(loan); loanToDelete = null }) { Text("Delete", color = Pink, style = AppType.Action) } },
+            dismissButton = { TextButton(onClick = { loanToDelete = null }) { Text("Cancel", color = Muted, style = AppType.Action) } })
     }
     loanToEdit?.let { loan ->
         EditLoanDialog(loan = loan, onDismiss = { loanToEdit = null },
@@ -398,16 +388,16 @@ private fun LoanRow(loan: Loan, onDelete: () -> Unit, onClick: () -> Unit) {
 
     MCard(onClick = onClick, padding = PaddingValues(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(loan.emoji, fontSize = 20.sp)
+            Text(loan.emoji, style = AppType.Section)
             Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-                Text(loan.name, fontSize = 15.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("₹${fmtINR(loan.monthlyEmi)}/mo · ${loan.tenureMonths} months", fontSize = 13.sp, color = Muted)
+                Text(loan.name, style = AppType.Item, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("${rupees(loan.monthlyEmi)}/mo · ${loan.tenureMonths} months", style = AppType.Meta, color = Muted)
             }
             IconButton(onClick = onDelete) { Icon(Icons.Outlined.DeleteOutline, contentDescription = "Delete", tint = Muted, modifier = Modifier.size(20.dp)) }
         }
         Spacer(Modifier.height(6.dp))
         ProgressBar(paidMonths.toFloat() / loan.tenureMonths, Pink, Modifier.padding(end = 8.dp))
-        Text("$paidMonths paid · $remaining remaining", fontSize = 13.sp, color = Muted, modifier = Modifier.padding(top = 6.dp))
+        Text("$paidMonths paid · $remaining remaining", style = AppType.Meta, color = Muted, modifier = Modifier.padding(top = 6.dp))
     }
 }
 
@@ -419,8 +409,8 @@ private fun SwitchField(title: String, subtitle: String?, checked: Boolean, onCh
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Column(Modifier.weight(1f).padding(end = 8.dp)) {
-            Text(title, fontSize = 15.sp, color = Ink)
-            if (subtitle != null) Text(subtitle, fontSize = 13.sp, color = Muted)
+            Text(title, style = AppType.Item, color = Ink)
+            if (subtitle != null) Text(subtitle, style = AppType.Meta, color = Muted)
         }
         Switch(checked = checked, onCheckedChange = onChange, colors = switchColors())
     }
@@ -533,9 +523,9 @@ private fun BillSheet(
                         modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true),
                         shape = FieldShape, colors = fieldColors())
                     ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, containerColor = Field) {
-                        DropdownMenuItem(text = { Text(NO_CATEGORY, color = Muted) }, onClick = { selectedCategoryId = -1L; expanded = false })
+                        DropdownMenuItem(text = { Text(NO_CATEGORY, style = AppType.Item, color = Muted) }, onClick = { selectedCategoryId = -1L; expanded = false })
                         categories.forEach { cat ->
-                            DropdownMenuItem(text = { Text("${cat.emoji} ${cat.name}", color = Ink) }, onClick = { selectedCategoryId = cat.id; expanded = false })
+                            DropdownMenuItem(text = { Text("${cat.emoji} ${cat.name}", style = AppType.Item, color = Ink) }, onClick = { selectedCategoryId = cat.id; expanded = false })
                         }
                     }
                 }
@@ -604,8 +594,8 @@ private fun LoanSheet(
                 val progress = (paidMonths.toFloat() / loan.tenureMonths).coerceIn(0f, 1f)
                 MCard(padding = PaddingValues(12.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("$paidMonths of ${loan.tenureMonths} EMIs paid", fontSize = 13.sp, color = Muted)
-                        Text("${Math.round(progress * 100)}%", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Pink)
+                        Text("$paidMonths of ${loan.tenureMonths} EMIs paid", style = AppType.Meta, color = Muted)
+                        Text("${Math.round(progress * 100)}%", style = AppType.Label, color = Pink)
                     }
                     Spacer(Modifier.height(6.dp))
                     ProgressBar(progress, Pink)
