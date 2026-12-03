@@ -1,6 +1,5 @@
 package com.example.expensetracker.ui.theme
 
-import androidx.compose.material3.Typography
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
@@ -77,22 +76,3 @@ object AppType {
     /** Tabs (Spending | Income, Month | Year | Range); the chosen one is drawn ExtraBold. */
     val Tab = style(17.sp, FontWeight.SemiBold, 22.sp)
 }
-
-// Material components (text fields, dialogs, menus, snackbars, date pickers) read these roles.
-val Typography = Typography(
-    displayLarge = AppType.Money,
-    displayMedium = AppType.Money.copy(fontSize = 42.sp, lineHeight = 48.sp),
-    displaySmall = AppType.Money.copy(fontSize = 34.sp, lineHeight = 40.sp),
-    headlineLarge = AppType.PageTitle.copy(fontSize = 30.sp, lineHeight = 36.sp),
-    headlineMedium = AppType.PageTitle,
-    headlineSmall = AppType.SheetTitle,
-    titleLarge = AppType.SheetTitle,
-    titleMedium = AppType.Item,
-    titleSmall = AppType.Label,
-    bodyLarge = style(16.sp, FontWeight.Normal, 22.sp),
-    bodyMedium = AppType.Body,
-    bodySmall = AppType.Meta,
-    labelLarge = AppType.Action,
-    labelMedium = AppType.Label,
-    labelSmall = AppType.Caption,
-)
