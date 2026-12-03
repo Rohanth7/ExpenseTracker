@@ -29,6 +29,20 @@ Combined summary of earlier Claude Code sessions (May–Oct 2026). Use this as c
 - **Privacy** — captured SMS/notification text is deleted after 7 days (`CapturedTextRetention`); Android's automatic Google backup excludes all app data; privacy mode hides the app in recents from startup.
 - **Other** — recurring bills auto-logged on their due day (the Add/Edit bill dialog keeps the Due day field for auto-log bills; a due day past the month's end logs on its last day; a month that already has an expense with the same payee and amount, e.g. the bank's SMS for it, isn't logged again: `RecurringManager.applyBills`), bill reminders (WorkManager; at most twice per due date: when the bill first comes inside its reminder window and on the due day, `BillReminderHelper.remindersToSend`, record in `bill_reminder_prefs`), a bill's amount must be above 0 (a reminder-only bill saved with ₹0 before that rule may keep it while it stays reminder-only) and its category is optional ("None", the default), launch intents (a notification tap opening Categorize) go through `LaunchAction`, savings goals with deposit dialog (deposits from the Overview and Categorize both add the full amount; past the target the card says e.g. "110% achieved" with the bar full), merchant learning with whole-word matching, new app icon, dark splash background (`#171511`).
 
+## Text styles
+
+- **Font:** Baloo 2 (one variable file, `res/font/baloo2.ttf`, OFL; weights 400–800 from API 26, Regular on 24–25). It replaced Anek Latin in Dec 2026.
+- **Rule: screens never set a font size.** Every `Text` uses a named style from `AppType` in `ui/theme/Type.kt`: `Money`, `PageTitle`, `SheetTitle`, `Section`, `Item`, `Amount`, `Body`, `Meta`, `Label`, `Caption`, `Button`, `Action`, `Chip` and `Tab`. Colour is set where the text is drawn.
+  - Material components (field labels, helper text, date pickers) read `Typography` in `Typography.kt`, which maps the Material roles onto `AppType`.
+  - The only size overrides are the amount field (`AmountInput`, 34sp), the Dashboard month title shrinking to fit, and `BigNumber`.
+- **Line boxes:** Baloo's line box is 1.6em with a tall ascent. Every style sets `lineHeight`, `includeFontPadding = false` and `LineHeightStyle(Center, Trim.None)`, so text sits centred in rows and buttons.
+- **Keep `Typography` in its own file.** If Type.kt's file initialiser built it from `AppType`, touching `AppType` first would read half-built (null) styles and crash at start.
+- **Other conventions:**
+  - Section labels use normal case, never capitals.
+  - Amounts go through `rupees()` (`ui/util/Rupees.kt`), so ₹ is always shown and minus is "−₹".
+  - Empty lists use `EmptyState` (the pot, a bold line and a sentence).
+- The mock-ups and the four directions considered are in `../designs/type/`.
+
 ## Parked for Pro
 
 Five features are out of the free app until the paid Pro tier (Google Play Billing) exists. The whole working app with all five is the branch **`pro/parked-features`** (`598cc36`, `main` before the removal). Each was removed in one commit on `pro/remove-from-free`, so it comes back with `git revert <sha>`; then put it behind the Pro check.
