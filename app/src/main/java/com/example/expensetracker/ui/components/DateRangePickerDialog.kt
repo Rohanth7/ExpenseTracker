@@ -9,6 +9,7 @@ import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.expensetracker.ui.theme.AppType
 import com.example.expensetracker.ui.theme.Gold
 import com.example.expensetracker.ui.theme.Muted
 import com.example.expensetracker.ui.util.PastOrTodayDates
@@ -40,10 +41,10 @@ fun DateRangePickerDialog(title: String, initial: Pair<Long, Long>?, onDismiss: 
             val end = state.selectedEndDateMillis ?: start
             TextButton(enabled = start != null, onClick = {
                 onPick(utcMidnightToLocalDayStart(start!!) to utcMidnightToLocalDayEnd(end!!))
-            }) { Text("OK", color = Gold) }
+            }) { Text("OK", style = AppType.Action, color = Gold) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = Muted) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", style = AppType.Action, color = Muted) } }
     ) {
-        DateRangePicker(state = state, modifier = Modifier.weight(1f), title = { Text(title, modifier = Modifier.padding(16.dp)) })
+        DateRangePicker(state = state, modifier = Modifier.weight(1f), title = { Text(title, style = AppType.SheetTitle, modifier = Modifier.padding(16.dp)) })
     }
 }

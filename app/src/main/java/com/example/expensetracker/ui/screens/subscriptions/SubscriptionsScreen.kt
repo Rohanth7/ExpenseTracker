@@ -9,7 +9,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.expensetracker.data.subscriptions.Subscription
 import com.example.expensetracker.ui.theme.*
 import java.text.SimpleDateFormat
@@ -20,9 +19,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import com.example.expensetracker.ui.components.*
-import com.example.expensetracker.ui.util.fmtINR
+import com.example.expensetracker.ui.util.rupees
 import kotlin.math.roundToLong
-import com.example.expensetracker.ui.util.formatRupees
 
 internal fun formatShortDate(millis: Long): String = SimpleDateFormat("d MMM", Locale.getDefault()).format(Date(millis))
 
@@ -49,7 +47,13 @@ fun SubscriptionsScreen(viewModel: SubscriptionsViewModel, onBack: () -> Unit) {
             val list = subs
             when {
                 list == null -> Unit
-                list.isEmpty() -> item { EmptyState() }
+                list.isEmpty() -> item {
+                    EmptyState(
+                        "No subscriptions found yet",
+                        "Thriftpot looks for the same payee charging a similar amount every week, month, 3 months or year. " +
+                            "A monthly subscription shows up after 3 payments."
+                    )
+                }
                 else -> {
                     item { Summary(list) }
                     items(list, key = { it.key }) { s ->
@@ -64,7 +68,7 @@ fun SubscriptionsScreen(viewModel: SubscriptionsViewModel, onBack: () -> Unit) {
                         Text(
                             "Found from your payment history: the same payee charging a similar amount at regular intervals. " +
                                 "Bills you already track aren't listed.",
-                            fontSize = 13.sp, color = Muted, lineHeight = 19.sp, modifier = Modifier.padding(top = 14.dp)
+                            style = AppType.Meta, color = Muted, modifier = Modifier.padding(top = 14.dp)
                         )
                     }
                 }
@@ -79,17 +83,18 @@ private fun Summary(list: List<Subscription>) {
     MCard {
         Row(verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
-                Text("Estimated cost", fontSize = 13.sp, color = Muted)
+                Text("Estimated cost", style = AppType.Label, color = Muted)
                 Text(
                     buildAnnotatedString {
-                        withStyle(SpanStyle(fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)) { append("₹${fmtINR((yearly / 12).roundToLong().toDouble())}") }
-                        withStyle(SpanStyle(fontSize = 13.sp, color = Muted)) { append(" a month") }
-                    }
+                        withStyle(SpanStyle(color = Ink)) { append(rupees((yearly / 12).roundToLong().toDouble())) }
+                        withStyle(SpanStyle(fontWeight = FontWeight.Medium, color = Muted)) { append(" a month") }
+                    },
+                    style = AppType.Amount
                 )
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text("a year", fontSize = 13.sp, color = Muted)
-                Text("₹${fmtINR(yearly.roundToLong().toDouble())}", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+                Text("a year", style = AppType.Label, color = Muted)
+                Text(rupees(yearly.roundToLong().toDouble()), style = AppType.Amount, color = Ink)
             }
         }
     }
@@ -99,26 +104,13 @@ private fun Summary(list: List<Subscription>) {
 private fun SubscriptionCard(s: Subscription, canTrack: Boolean, onTrack: () -> Unit, onDismiss: () -> Unit) {
     MCard(Modifier.padding(top = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(s.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 8.dp))
-            Text(formatRupees(s.amount), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+            Text(s.name, style = AppType.Item, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 8.dp))
+            Text(rupees(s.amount), style = AppType.Amount, color = Ink)
         }
-        Text("${s.cadence.label} · next around ${formatShortDate(s.nextExpected)}", fontSize = 13.sp, color = Muted)
+        Text("${s.cadence.label} · next around ${formatShortDate(s.nextExpected)}", style = AppType.Meta, color = Muted)
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (canTrack) Chip("Remind me", selected = false, onClick = onTrack)
             Chip("Not a subscription", selected = false, onClick = onDismiss)
         }
-    }
-}
-
-@Composable
-private fun EmptyState() {
-    MCard {
-        Text("No subscriptions found yet", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-        Spacer(Modifier.height(6.dp))
-        Text(
-            "Thriftpot looks for the same payee charging a similar amount every week, month, 3 months or year. " +
-                "A monthly subscription shows up after 3 payments.",
-            fontSize = 13.sp, color = Muted, lineHeight = 19.sp
-        )
     }
 }

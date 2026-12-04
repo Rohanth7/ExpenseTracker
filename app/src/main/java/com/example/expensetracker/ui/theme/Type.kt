@@ -1,46 +1,78 @@
 package com.example.expensetracker.ui.theme
 
-import androidx.compose.material3.Typography
 import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import com.example.expensetracker.R
 
-// Anek Latin is one variable font file. Android reads its weight axis from API 26; on 24 and 25
-// every weight draws as the file's default (Medium), which stays readable.
+// Baloo 2 is one variable font file (weights 400–800). Android reads its weight axis from API 26;
+// on 24 and 25 every weight draws as Regular, which stays readable.
 @OptIn(ExperimentalTextApi::class)
-private fun anek(weight: FontWeight) = Font(
-    R.font.anek_latin,
+private fun baloo(weight: FontWeight) = Font(
+    R.font.baloo2,
     weight = weight,
-    variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight), FontVariation.width(100f)),
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)),
 )
 
-val AnekLatin = FontFamily(
-    anek(FontWeight.Normal),
-    anek(FontWeight.Medium),
-    anek(FontWeight.SemiBold),
-    anek(FontWeight.Bold),
-    anek(FontWeight.ExtraBold),
+val Baloo2 = FontFamily(
+    baloo(FontWeight.Normal),
+    baloo(FontWeight.Medium),
+    baloo(FontWeight.SemiBold),
+    baloo(FontWeight.Bold),
+    baloo(FontWeight.ExtraBold),
 )
 
-private val Base = Typography()
-
-val Typography = Typography(
-    displayLarge = Base.displayLarge.copy(fontFamily = AnekLatin),
-    displayMedium = Base.displayMedium.copy(fontFamily = AnekLatin),
-    displaySmall = Base.displaySmall.copy(fontFamily = AnekLatin),
-    headlineLarge = Base.headlineLarge.copy(fontFamily = AnekLatin),
-    headlineMedium = Base.headlineMedium.copy(fontFamily = AnekLatin),
-    headlineSmall = Base.headlineSmall.copy(fontFamily = AnekLatin),
-    titleLarge = Base.titleLarge.copy(fontFamily = AnekLatin),
-    titleMedium = Base.titleMedium.copy(fontFamily = AnekLatin),
-    titleSmall = Base.titleSmall.copy(fontFamily = AnekLatin),
-    bodyLarge = Base.bodyLarge.copy(fontFamily = AnekLatin),
-    bodyMedium = Base.bodyMedium.copy(fontFamily = AnekLatin),
-    bodySmall = Base.bodySmall.copy(fontFamily = AnekLatin),
-    labelLarge = Base.labelLarge.copy(fontFamily = AnekLatin),
-    labelMedium = Base.labelMedium.copy(fontFamily = AnekLatin),
-    labelSmall = Base.labelSmall.copy(fontFamily = AnekLatin),
+// Baloo's own line box is 1.6em tall, with the extra room above the letters (for Devanagari marks).
+// Every style sets its line height and trims that box, so text sits centred in rows, chips and buttons.
+private fun style(size: TextUnit, weight: FontWeight, lineHeight: TextUnit, letterSpacing: TextUnit = 0.sp) = TextStyle(
+    fontFamily = Baloo2,
+    fontSize = size,
+    fontWeight = weight,
+    lineHeight = lineHeight,
+    letterSpacing = letterSpacing,
+    platformStyle = PlatformTextStyle(includeFontPadding = false),
+    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
 )
+
+/**
+ * Every text in the app uses one of these. Colour is set where the text is drawn; size, weight and
+ * line height come from here, so screens never set a font size of their own.
+ */
+object AppType {
+    /** The hero amount: "Free to spend", a month's spending, the payment being sorted. */
+    val Money = style(50.sp, FontWeight.ExtraBold, 56.sp, (-0.02).em)
+    /** Every screen's title, top-level ("Activity") and inner ("Preferences"). */
+    val PageTitle = style(28.sp, FontWeight.ExtraBold, 34.sp, (-0.01).em)
+    /** Bottom sheets and dialogs. */
+    val SheetTitle = style(22.sp, FontWeight.Bold, 28.sp)
+    /** A section of a page: "Cash flow this month", "Security". Normal case, never capitals. */
+    val Section = style(19.sp, FontWeight.Bold, 24.sp)
+    /** A row's name: a payee, a category, a setting. */
+    val Item = style(16.5.sp, FontWeight.SemiBold, 22.sp)
+    /** A row's amount, and other numbers that sit beside an [Item]. */
+    val Amount = style(17.sp, FontWeight.Bold, 22.sp)
+    /** Sentences: explanations, onboarding, dialog messages. */
+    val Body = style(15.5.sp, FontWeight.Normal, 22.sp)
+    /** The line under a row's name ("Food & Dining · UPI"), and other small secondary text. */
+    val Meta = style(14.sp, FontWeight.Medium, 19.sp)
+    /** Labels above a field or value ("Free to spend", "Payment method"). */
+    val Label = style(14.sp, FontWeight.SemiBold, 18.sp)
+    /** The smallest text: chart axes, the bottom bar, badges. */
+    val Caption = style(12.5.sp, FontWeight.SemiBold, 16.sp)
+    /** Filled and outlined buttons. */
+    val Button = style(17.sp, FontWeight.Bold, 22.sp)
+    /** Tappable gold text ("Manage", "Turn on notifications"). */
+    val Action = style(15.5.sp, FontWeight.Bold, 20.sp)
+    /** Filter and choice chips. */
+    val Chip = style(14.5.sp, FontWeight.SemiBold, 19.sp)
+    /** Tabs (Spending | Income, Month | Year | Range); the chosen one is drawn ExtraBold. */
+    val Tab = style(17.sp, FontWeight.SemiBold, 22.sp)
+}

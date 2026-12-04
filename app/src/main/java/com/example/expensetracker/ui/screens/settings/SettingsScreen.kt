@@ -26,7 +26,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import android.Manifest
 import androidx.core.app.ActivityCompat
@@ -34,7 +33,6 @@ import com.example.expensetracker.ui.util.NotificationAccessUtil
 import com.example.expensetracker.ui.util.SmsPermissionUtil
 import com.example.expensetracker.ui.util.TrackingStatus
 import com.example.expensetracker.ui.util.rememberTrackingStatus
-import androidx.compose.ui.unit.sp
 import com.example.expensetracker.data.db.entity.Category
 import com.example.expensetracker.ui.theme.*
 import com.example.expensetracker.data.privacy.CapturedTextRetention
@@ -239,10 +237,10 @@ fun SettingsScreen(
 
     if (viewModel.confirmEmptyBackup) {
         AppAlertDialog(onDismissRequest = { viewModel.cancelEmptyBackup() }, containerColor = Paper, titleContentColor = Ink, textContentColor = Muted,
-            title = { Text("Replace your Drive backup?") },
-            text = { Text("This phone has nothing to back up, and the backup in your Google Drive has records. Backing up now replaces it with an empty one. To get those records onto this phone, use Restore from Drive instead.") },
-            confirmButton = { TextButton(onClick = { viewModel.backUpToDriveNow(replaceRecords = true) }) { Text("Replace backup", color = Pink) } },
-            dismissButton = { TextButton(onClick = { viewModel.cancelEmptyBackup() }) { Text("Cancel", color = Muted) } })
+            title = { Text("Replace your Drive backup?", style = AppType.SheetTitle) },
+            text = { Text("This phone has nothing to back up, and the backup in your Google Drive has records. Backing up now replaces it with an empty one. To get those records onto this phone, use Restore from Drive instead.", style = AppType.Body) },
+            confirmButton = { TextButton(onClick = { viewModel.backUpToDriveNow(replaceRecords = true) }) { Text("Replace backup", color = Pink, style = AppType.Action) } },
+            dismissButton = { TextButton(onClick = { viewModel.cancelEmptyBackup() }) { Text("Cancel", color = Muted, style = AppType.Action) } })
     }
 
     if (pendingRestore != null) {
@@ -259,23 +257,23 @@ fun SettingsScreen(
 private fun MonthStartDialog(current: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
     AppAlertDialog(
         onDismissRequest = onDismiss, containerColor = Paper, titleContentColor = Ink, textContentColor = Muted,
-        title = { Text("Month starts on") },
+        title = { Text("Month starts on", style = AppType.SheetTitle) },
         text = {
             Column {
                 Text("Pick the day your salary usually arrives. Budgets, the forecast and monthly statistics will run from that day. Bills keep their own due dates.",
-                    fontSize = 13.sp, color = Muted, modifier = Modifier.padding(bottom = 8.dp))
+                    style = AppType.Body, color = Muted, modifier = Modifier.padding(bottom = 8.dp))
                 LazyColumn(Modifier.heightIn(max = 320.dp)) {
                     items((BudgetPeriod.MIN_START_DAY..BudgetPeriod.MAX_START_DAY).toList()) { day ->
                         Row(Modifier.fillMaxWidth().clickable { onPick(day) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(selected = day == current, onClick = { onPick(day) },
                                 colors = RadioButtonDefaults.colors(selectedColor = Gold, unselectedColor = Muted))
-                            Text(if (day == 1) "1st (calendar month)" else BudgetPeriod.ordinal(day), color = Ink, fontSize = 15.sp)
+                            Text(if (day == 1) "1st (calendar month)" else BudgetPeriod.ordinal(day), color = Ink, style = AppType.Item)
                         }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = Muted) } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = Muted, style = AppType.Action) } }
     )
 }
 
@@ -300,9 +298,9 @@ internal fun RestoreConfirmDialog(data: BackupData, fromDrive: Boolean, onConfir
     AppAlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Paper, titleContentColor = Ink, textContentColor = Muted,
-        title = { Text(if (fromDrive) "Restore from Google Drive?" else "Restore this backup?") },
+        title = { Text(if (fromDrive) "Restore from Google Drive?" else "Restore this backup?", style = AppType.SheetTitle) },
         text = {
-            Text(buildString {
+            Text(style = AppType.Body, text = buildString {
                 append("Backup from $date: $contents.\n\n")
                 append("This replaces that data on this phone. If anything goes wrong, nothing is changed.")
                 if (kept.isNotEmpty()) {
@@ -311,8 +309,8 @@ internal fun RestoreConfirmDialog(data: BackupData, fromDrive: Boolean, onConfir
                 }
             })
         },
-        confirmButton = { TextButton(onClick = onConfirm) { Text("Restore", color = Gold) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = Muted) } }
+        confirmButton = { TextButton(onClick = onConfirm) { Text("Restore", color = Gold, style = AppType.Action) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = Muted, style = AppType.Action) } }
     )
 }
 
@@ -349,7 +347,7 @@ private fun SettingsMainMenu(
         item {
             val context = LocalContext.current
             Text(
-                appFooter(stringResource(R.string.app_name), appVersionName(context)), fontSize = 13.sp, color = Whisper,
+                appFooter(stringResource(R.string.app_name), appVersionName(context)), style = AppType.Meta, color = Whisper,
                 modifier = Modifier.fillMaxWidth().padding(top = 32.dp), textAlign = TextAlign.Center
             )
         }
@@ -363,7 +361,7 @@ private fun AutoTrackingCard(tracking: TrackingStatus, onFixSms: () -> Unit, onF
         if (tracking.sms && tracking.notifications) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ToneDot(Mint)
-                Text("Auto-tracking is on", fontSize = 15.sp, color = Ink)
+                Text("Auto-tracking is on", style = AppType.Item, color = Ink)
             }
             return@MCard
         }
@@ -371,14 +369,14 @@ private fun AutoTrackingCard(tracking: TrackingStatus, onFixSms: () -> Unit, onF
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (LocalMascotEnabled.current) Mascot(MascotMood.Worried, Modifier.width(48.dp))
             Column(Modifier.weight(1f)) {
-                Text("Auto-tracking needs ${if (bothOff) "two fixes" else "one fix"}", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+                Text("Auto-tracking needs ${if (bothOff) "two fixes" else "one fix"}", style = AppType.Item, color = Ink)
                 Text(
                     when {
                         bothOff -> "Bank SMS and payment app notifications are off."
                         !tracking.sms -> "Payment app notifications are on. Bank SMS is off."
                         else -> "Bank SMS is on. Payment app notifications are off."
                     },
-                    fontSize = 13.sp, color = Muted
+                    style = AppType.Meta, color = Muted
                 )
             }
         }
@@ -408,8 +406,8 @@ private fun CloudSubPage(
                 MCard(padding = RowCardPadding) {
                     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                            Text("Google Drive", fontSize = 15.sp, color = Ink)
-                            Text(driveAccountEmail, fontSize = 13.sp, color = Muted)
+                            Text("Google Drive", style = AppType.Item, color = Ink)
+                            Text(driveAccountEmail, style = AppType.Meta, color = Muted)
                         }
                         TextAction("Disconnect", onDisconnectDrive, color = Pink)
                     }
@@ -423,12 +421,12 @@ private fun CloudSubPage(
                 }
             } else {
                 MCard {
-                    Text("Google Drive", fontSize = 15.sp, color = Ink)
-                    Text("Not connected", fontSize = 13.sp, color = Muted)
+                    Text("Google Drive", style = AppType.Item, color = Ink)
+                    Text("Not connected", style = AppType.Meta, color = Muted)
                     Spacer(Modifier.height(12.dp))
                     Text(
                         "Connect your Google account to back up to a private app folder in your Drive. Only Thriftpot can see it.",
-                        fontSize = 13.sp, color = Muted, lineHeight = 19.sp
+                        style = AppType.Body, color = Muted
                     )
                     Spacer(Modifier.height(14.dp))
                     PrimaryButton("Connect Google Drive", onConnectDrive)
@@ -464,15 +462,15 @@ private fun PreferencesSubPage(
                 androidx.compose.animation.AnimatedVisibility(visible = budgetAlertsEnabled) {
                     Column(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Warning threshold", fontSize = 13.sp, color = Muted)
-                            Text("$budgetAlertThreshold%", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Gold)
+                            Text("Warning threshold", style = AppType.Label, color = Muted)
+                            Text("$budgetAlertThreshold%", style = AppType.Action, color = Gold)
                         }
                         Slider(value = budgetAlertThreshold.toFloat(), onValueChange = { onSetBudgetThreshold(it.toInt()) },
                             valueRange = 50f..95f, steps = 8, modifier = Modifier.fillMaxWidth(),
                             colors = SliderDefaults.colors(thumbColor = Gold, activeTrackColor = Gold, inactiveTrackColor = Hairline))
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("50%", fontSize = 13.sp, color = Whisper)
-                            Text("95%", fontSize = 13.sp, color = Whisper)
+                            Text("50%", style = AppType.Caption, color = Whisper)
+                            Text("95%", style = AppType.Caption, color = Whisper)
                         }
                     }
                 }
@@ -485,22 +483,22 @@ private fun PreferencesSubPage(
                 Row(modifier = Modifier.fillMaxWidth().clickable { onSetWeekStart(!weekStartsOnMonday) }.padding(vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Week starts on", fontSize = 15.sp, color = Ink)
+                        Text("Week starts on", style = AppType.Item, color = Ink)
                         Icon(Icons.Default.Info, contentDescription = "Info", tint = Muted, modifier = Modifier.size(18.dp).clickable(
                             indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                         ) { showWeekStartInfo = !showWeekStartInfo })
                     }
-                    Text(if (weekStartsOnMonday) "Monday" else "Sunday", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Gold)
+                    Text(if (weekStartsOnMonday) "Monday" else "Sunday", style = AppType.Action, color = Gold)
                 }
                 androidx.compose.animation.AnimatedVisibility(visible = showWeekStartInfo) {
                     Text("Controls which day the 'This week' total resets on in the Expenses screen. Set to Monday for a work-week view, or Sunday for a calendar-week view.",
-                        fontSize = 13.sp, color = Muted, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp))
+                        style = AppType.Body, color = Muted, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp))
                 }
                 RowDivider()
                 var showMonthStart by rememberSaveable { mutableStateOf(false) }
                 MenuRow("Month starts on", "Budgets, the forecast and monthly stats run from this day", onClick = { showMonthStart = true }) {
                     Text(if (monthStartDay == 1) "1st (calendar month)" else BudgetPeriod.ordinal(monthStartDay),
-                        fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Gold)
+                        style = AppType.Action, color = Gold)
                 }
                 if (showMonthStart) MonthStartDialog(monthStartDay, onDismiss = { showMonthStart = false }) {
                     onSetMonthStart(it); showMonthStart = false
@@ -547,7 +545,7 @@ private fun DataSubPage(
                     Text(
                         "The text of your bank messages is never put in a backup, and is deleted from the phone after " +
                             "${TimeUnit.MILLISECONDS.toDays(CapturedTextRetention.KEEP_MS)} days.",
-                        fontSize = 12.5.sp, color = Muted
+                        style = AppType.Meta, color = Muted
                     )
                 }
             }
@@ -561,8 +559,8 @@ private fun DataSubPage(
                     RowDivider()
                 }
                 Column(Modifier.fillMaxWidth().clickable { showResetDialog = true }.padding(vertical = 12.dp)) {
-                    Text("Reset everything", fontSize = 15.sp, color = Pink)
-                    Text("Delete all data on this phone", fontSize = 13.sp, color = Muted)
+                    Text("Reset everything", style = AppType.Item, color = Pink)
+                    Text("Delete all data on this phone", style = AppType.Meta, color = Muted)
                 }
             }
         }
@@ -570,17 +568,17 @@ private fun DataSubPage(
 
     if (showMockDataDialog) {
         AppAlertDialog(onDismissRequest = { showMockDataDialog = false }, containerColor = Paper, titleContentColor = Ink, textContentColor = Muted,
-            title = { Text("Load mock data?") },
-            text = { Text("This will replace all existing data with 3 months of sample expenses, categories, bills, a loan, a salary and savings goals.") },
-            confirmButton = { TextButton(onClick = { onMockData(); showMockDataDialog = false }) { Text("Load", color = Gold) } },
-            dismissButton = { TextButton(onClick = { showMockDataDialog = false }) { Text("Cancel", color = Muted) } })
+            title = { Text("Load mock data?", style = AppType.SheetTitle) },
+            text = { Text("This will replace all existing data with 3 months of sample expenses, categories, bills, a loan, a salary and savings goals.", style = AppType.Body) },
+            confirmButton = { TextButton(onClick = { onMockData(); showMockDataDialog = false }) { Text("Load", color = Gold, style = AppType.Action) } },
+            dismissButton = { TextButton(onClick = { showMockDataDialog = false }) { Text("Cancel", color = Muted, style = AppType.Action) } })
     }
     if (showResetDialog) {
         AppAlertDialog(onDismissRequest = { showResetDialog = false }, containerColor = Paper, titleContentColor = Ink, textContentColor = Muted,
-            title = { Text("Reset everything?") },
-            text = { Text("This permanently deletes all expenses, income, categories, bills, loans and savings goals on this phone. Backups you saved to a file or Google Drive aren't touched. App Lock, privacy mode and Google Drive stay as they are.") },
-            confirmButton = { TextButton(onClick = { onReset(); showResetDialog = false }) { Text("Delete all", color = Pink) } },
-            dismissButton = { TextButton(onClick = { showResetDialog = false }) { Text("Cancel", color = Muted) } })
+            title = { Text("Reset everything?", style = AppType.SheetTitle) },
+            text = { Text("This permanently deletes all expenses, income, categories, bills, loans and savings goals on this phone. Backups you saved to a file or Google Drive aren't touched. App Lock, privacy mode and Google Drive stay as they are.", style = AppType.Body) },
+            confirmButton = { TextButton(onClick = { onReset(); showResetDialog = false }) { Text("Delete all", color = Pink, style = AppType.Action) } },
+            dismissButton = { TextButton(onClick = { showResetDialog = false }) { Text("Cancel", color = Muted, style = AppType.Action) } })
     }
 }
 
@@ -588,8 +586,8 @@ private fun DataSubPage(
 private fun ToggleRow(title: String, subtitle: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     Row(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(title, fontSize = 15.sp, color = Ink)
-            Text(subtitle, fontSize = 13.sp, color = Muted)
+            Text(title, style = AppType.Item, color = Ink)
+            Text(subtitle, style = AppType.Meta, color = Muted)
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange, colors = switchColors())
     }

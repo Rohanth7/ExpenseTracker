@@ -1,12 +1,12 @@
 package com.example.expensetracker.ui.util
 
+import com.example.expensetracker.ui.theme.AppType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,7 +21,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.example.expensetracker.ui.components.Chip
 import com.example.expensetracker.ui.components.FieldShape
@@ -75,8 +74,8 @@ class AmountText(val value: Double?, val invalid: Boolean, val preview: String?)
     /** For OutlinedTextField's supportingText: the error in the error colour, else the preview, muted. */
     val supportingText: (@Composable () -> Unit)?
         get() = when {
-            invalid -> {{ Text(INVALID_AMOUNT) }}
-            preview != null -> {{ Text(preview, color = Muted, fontSize = 12.sp) }}
+            invalid -> {{ Text(INVALID_AMOUNT, style = AppType.Caption) }}
+            preview != null -> {{ Text(preview, style = AppType.Caption, color = Muted) }}
             else -> null
         }
 }
@@ -109,7 +108,7 @@ fun rememberAmountInputState(initial: String = ""): AmountInputState =
  * whenever a comma was typed, since a comma can mean thousands or decimals.
  */
 @Composable
-fun AmountField(state: AmountInputState, modifier: Modifier = Modifier, label: String = "Amount (₹)", large: Boolean = false) {
+fun AmountField(state: AmountInputState, modifier: Modifier = Modifier, label: String = "Amount (₹)") {
     val text = state.value.text
     // Parsed once per text change, not on every recomposition.
     val preview = remember(text) { AmountCalculator.previewText(text, AmountCalculator.evaluate(text)) }
@@ -117,16 +116,16 @@ fun AmountField(state: AmountInputState, modifier: Modifier = Modifier, label: S
         OutlinedTextField(
             value = state.value,
             onValueChange = { state.value = it; state.error = "" },
-            label = { Text(label) },
-            textStyle = LocalTextStyle.current.copy(fontSize = if (large) 32.sp else 28.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+            label = { Text(label, style = AppType.Label) },
+            textStyle = AppType.Money.copy(fontSize = 34.sp, lineHeight = 40.sp, textAlign = TextAlign.Center),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
             isError = state.error.isNotEmpty(),
-            supportingText = if (state.error.isNotEmpty()) {{ Text(state.error) }} else null,
+            supportingText = if (state.error.isNotEmpty()) {{ Text(state.error, style = AppType.Caption) }} else null,
             modifier = Modifier.fillMaxWidth(),
             shape = FieldShape, colors = fieldColors()
         )
-        if (preview != null && state.error.isEmpty()) Text(preview, color = Gold, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        if (preview != null && state.error.isEmpty()) Text(preview, style = AppType.Action, color = Gold)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("+", "−", "×", "÷").forEach { op ->
                 Chip(op, selected = false, onClick = {

@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.expensetracker.data.db.entity.Category
@@ -29,7 +30,8 @@ class CategoryDialogTest {
     }
     private fun field(label: String) = compose.onNode(hasSetTextAction() and hasText(label))
     private fun retype(label: String, text: String) = field(label).run { performTextClearance(); performTextInput(text) }
-    private val save get() = compose.onNodeWithText("Save")
+    // The sheet scrolls; with the keyboard up, Save can sit below the fold.
+    private val save get() = compose.onNodeWithText("Save").performScrollTo()
 
     @Test fun aBlankNameOrAnUnreadableLimitCantBeSaved() {
         show()

@@ -12,7 +12,7 @@ val Deep        = Color(0xFF0C0F2B)   // hero / CTA extra-dark surface; text on 
 // Text
 val Ink         = Color(0xFFF4EEDD)   // primary text, warm cream
 val InkSoft     = Color(0xFFD9D6E6)   // secondary text on hero
-val Muted       = Color(0xFF8E94C6)   // label / secondary text
+val Muted       = Color(0xFFA3A8D4)   // label / secondary text
 val Whisper     = Color(0xFF5A609A)   // placeholder text
 val Field       = Color(0xFF232A66)   // input fields, secondary buttons, cards inside sheets
 

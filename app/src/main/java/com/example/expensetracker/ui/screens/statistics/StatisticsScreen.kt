@@ -23,15 +23,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.expensetracker.data.db.entity.Category
 import com.example.expensetracker.data.preferences.PreferencesManager
 import com.example.expensetracker.ui.components.*
 import com.example.expensetracker.ui.theme.*
-import com.example.expensetracker.ui.util.fmtINR
+import com.example.expensetracker.ui.util.rupees
 import kotlin.math.abs
 
 @Composable
@@ -83,7 +81,7 @@ fun StatisticsScreen(viewModel: StatisticsViewModel, onMonthClick: (Long, Long) 
             if (view != null) {
                 if (view.stats.total == 0.0) {
                     view.stats.income?.let { summary -> item { IncomeSpentSavedCard(summary, Modifier.padding(top = 4.dp)) } }
-                    item { EmptyText("No expenses for ${view.label}.") }
+                    item { EmptyState(title = "Nothing spent in ${view.label}", body = "Payments from your bank SMS and UPI apps will show up here as they happen.") }
                 } else {
                     item {
                         PeriodTotal(
@@ -104,8 +102,7 @@ fun StatisticsScreen(viewModel: StatisticsViewModel, onMonthClick: (Long, Long) 
                                         pct > 0 -> "$pct% more than ${view.comparedWith}"
                                         else -> "Same as ${view.comparedWith}"
                                     },
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.SemiBold,
+                                    style = AppType.Item,
                                     color = when { pct < 0 -> Mint; pct > 0 -> Pink; else -> Muted }
                                 )
                             }
@@ -139,12 +136,12 @@ fun StatisticsScreen(viewModel: StatisticsViewModel, onMonthClick: (Long, Long) 
             } else if (viewMode != ViewMode.ANNUAL) {
                 // The Range view's numbers are still being worked out
             } else if (state.totalThisYear == 0.0) {
-                item { EmptyText("No expenses recorded for ${state.yearLabel}.") }
+                item { EmptyState(title = "Nothing spent in ${state.yearLabel}", body = "Payments from your bank SMS and UPI apps will show up here as they happen.") }
             } else {
                 item {
                     PeriodTotal(heading = "Spent in ${state.yearLabel}", total = state.totalThisYear) {
                         val monthsRecorded = state.monthStats.count { it.total > 0 }
-                        Text("over $monthsRecorded ${if (monthsRecorded == 1) "month" else "months"} · ₹${fmtINR(state.avgPerMonth)} per active month", fontSize = 13.sp, color = Muted)
+                        Text("over $monthsRecorded ${if (monthsRecorded == 1) "month" else "months"} · ${rupees(state.avgPerMonth)} per active month", style = AppType.Meta, color = Muted)
                     }
                 }
 
@@ -162,8 +159,8 @@ fun StatisticsScreen(viewModel: StatisticsViewModel, onMonthClick: (Long, Long) 
                     item {
                         val busiestTotal = state.monthStats.find { it.label == state.busiestMonth }?.total ?: 0.0
                         MCard(Modifier.padding(top = 10.dp)) {
-                            Text("${state.busiestMonth} was your busiest month", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-                            Text("₹${fmtINR(busiestTotal)} spent", fontSize = 13.sp, color = Muted)
+                            Text("${state.busiestMonth} was your busiest month", style = AppType.Item, color = Ink)
+                            Text(rupees(busiestTotal) + " spent", style = AppType.Meta, color = Muted)
                         }
                     }
                 }
@@ -259,7 +256,7 @@ private fun RangeOption(label: String, selected: Boolean, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(label, fontSize = 15.sp, color = Ink, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+        Text(label, style = AppType.Item, color = Ink, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
         if (selected) Icon(Icons.Default.Check, contentDescription = "Selected", tint = Gold, modifier = Modifier.size(20.dp))
     }
 }
@@ -269,17 +266,12 @@ private fun RangeOption(label: String, selected: Boolean, onClick: () -> Unit) {
 private fun PeriodTotal(heading: String, total: Double, onPeriodClick: (() -> Unit)? = null, below: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
         Text(
-            heading, fontSize = 13.sp, color = Muted,
+            heading, style = AppType.Label, color = Muted,
             modifier = if (onPeriodClick != null) Modifier.clickable(onClick = onPeriodClick) else Modifier
         )
-        BigNumber("₹${fmtINR(total)}", size = 36)
+        BigNumber(rupees(total), size = 40)
         below()
     }
-}
-
-@Composable
-private fun EmptyText(text: String) {
-    Text(text, fontSize = 13.sp, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp))
 }
 
 private data class Stat(val label: String, val value: String, val color: Color = Ink)
@@ -290,8 +282,8 @@ private fun StatColumns(vararg stats: Stat) {
     Row(Modifier.fillMaxWidth()) {
         stats.forEach { stat ->
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(stat.label, fontSize = 13.sp, color = Muted, maxLines = 1)
-                Text(stat.value, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = stat.color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stat.label, style = AppType.Label, color = Muted, maxLines = 1)
+                Text(stat.value, style = AppType.Amount, color = stat.color, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -303,9 +295,9 @@ private fun IncomeSpentSavedCard(summary: IncomeSummary, modifier: Modifier = Mo
     val saved = summary.saved
     MCard(modifier) {
         StatColumns(
-            Stat("Income", fmtINR(summary.income)),
-            Stat("Spent", fmtINR(summary.spent)),
-            Stat("Saved", "${if (saved < 0) "−" else ""}${fmtINR(abs(saved))}", if (saved < 0) Pink else Mint)
+            Stat("Income", rupees(summary.income)),
+            Stat("Spent", rupees(summary.spent)),
+            Stat("Saved", rupees(saved), if (saved < 0) Pink else Mint)
         )
     }
 }
@@ -324,10 +316,10 @@ private fun BarRow(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).padding(end = 8.dp)) {
-                Text(name, fontSize = 15.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (over) Text("over limit", fontSize = 15.sp, color = Pink, maxLines = 1, modifier = Modifier.padding(start = 6.dp))
+                Text(name, style = AppType.Item, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                if (over) Text("over limit", style = AppType.Meta, color = Pink, maxLines = 1, modifier = Modifier.padding(start = 6.dp))
             }
-            Text(fmtINR(amount), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (over) Pink else Ink, maxLines = 1)
+            Text(rupees(amount), style = AppType.Amount, color = if (over) Pink else Ink, maxLines = 1)
             trailing()
         }
         Spacer(Modifier.height(6.dp))
@@ -377,10 +369,10 @@ private fun CategoryRow(stat: CategoryYearlyStat, fraction: Float, over: Boolean
                 stat.subcategories.forEach { sub ->
                     Row(Modifier.fillMaxWidth()) {
                         Text(
-                            "${sub.category.emoji} ${sub.category.name}", fontSize = 13.sp, color = Muted,
+                            "${sub.category.emoji} ${sub.category.name}", style = AppType.Meta, color = Muted,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 8.dp)
                         )
-                        Text(fmtINR(sub.amount), fontSize = 13.sp, color = Muted, maxLines = 1)
+                        Text(rupees(sub.amount), style = AppType.Meta, color = Muted, maxLines = 1)
                     }
                 }
             }
@@ -402,7 +394,7 @@ private fun SplitCard(parts: List<SplitPart>) {
             parts.forEach {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     ToneDot(it.color)
-                    Text(it.legend, fontSize = 13.sp, color = Muted, modifier = Modifier.padding(start = 6.dp))
+                    Text(it.legend, style = AppType.Meta, color = Muted, modifier = Modifier.padding(start = 6.dp))
                 }
             }
         }
@@ -420,7 +412,7 @@ private fun paymentColor(label: String): Color = when (label) {
 @Composable
 private fun PaymentSplitCard(split: PaymentSplit) {
     SplitCard(split.shares.map { share ->
-        SplitPart(paymentColor(share.label), share.amount, "${share.label} ${share.percent}% · ₹${fmtINR(share.amount)}")
+        SplitPart(paymentColor(share.label), share.amount, "${share.label} ${share.percent}% · ${rupees(share.amount)}")
     })
 }
 
@@ -428,7 +420,7 @@ private fun PaymentSplitCard(split: PaymentSplit) {
 private fun DetectionSplitCard(split: DetectionSplit) {
     fun part(label: String, color: Color, amount: Double, count: Int): SplitPart {
         val pct = (split.fraction(amount) * 100).toInt()
-        return SplitPart(color, amount, "$label $pct% · ₹${fmtINR(amount)} · $count txn")
+        return SplitPart(color, amount, "$label $pct% · ${rupees(amount)} · $count txn")
     }
     SplitCard(
         listOf(
@@ -445,8 +437,8 @@ private fun InsightCard(title: String, body: String, modifier: Modifier = Modifi
         Row(Modifier.height(IntrinsicSize.Min)) {
             Box(Modifier.width(3.dp).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(Gold))
             Column(Modifier.padding(start = 12.dp)) {
-                Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-                Text(body, fontSize = 13.sp, color = Muted)
+                Text(title, style = AppType.Item, color = Ink)
+                Text(body, style = AppType.Meta, color = Muted)
             }
         }
     }
@@ -455,14 +447,14 @@ private fun InsightCard(title: String, body: String, modifier: Modifier = Modifi
 @Composable
 private fun AutoTrackingCard(stats: AutoTrackStats, yearLabel: String, monthLabels: List<String>) {
     MCard {
-        Text("${stats.rate}%", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-        Text("auto-captured in $yearLabel", fontSize = 13.sp, color = Muted)
-        Text("${stats.autoCount} of ${stats.totalCount} expenses", fontSize = 13.sp, color = Muted)
+        Text("${stats.rate}%", style = AppType.Section, color = Ink)
+        Text("auto-captured in $yearLabel", style = AppType.Meta, color = Muted)
+        Text("${stats.autoCount} of ${stats.totalCount} expenses", style = AppType.Meta, color = Muted)
         Spacer(Modifier.height(10.dp))
         ProgressBar(stats.rate / 100f)
         if (stats.monthlyAutoCounts.any { it > 0 }) {
             Spacer(Modifier.height(14.dp))
-            Text("By month", fontSize = 13.sp, color = Muted)
+            Text("By month", style = AppType.Label, color = Muted)
             Spacer(Modifier.height(8.dp))
             BarChart(
                 bars = monthLabels.zip(stats.monthlyAutoCounts) { label, count -> BarData(label, count.toDouble()) },

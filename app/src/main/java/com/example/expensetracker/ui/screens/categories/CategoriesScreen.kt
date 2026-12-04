@@ -2,7 +2,7 @@ package com.example.expensetracker.ui.screens.categories
 
 import com.example.expensetracker.ui.util.MAX_CATEGORY_NAME_LENGTH
 import com.example.expensetracker.ui.util.categoryNameError
-import com.example.expensetracker.ui.util.fmtINR
+import com.example.expensetracker.ui.util.rupees
 import com.example.expensetracker.ui.util.rememberSaveableItem
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
@@ -29,7 +29,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.expensetracker.data.db.entity.Category
 import com.example.expensetracker.ui.theme.*
 import com.example.expensetracker.ui.util.formatLimitInput
@@ -77,7 +76,7 @@ fun CategoriesScreen(viewModel: CategoriesViewModel, onBack: () -> Unit = {}) {
                     val subCount = categories.count { it.parentId != null }
                     Text(
                         text = if (subCount > 0) "${categories.count { it.parentId == null }} + $subCount sub" else "${categories.size} active",
-                        fontSize = 13.sp,
+                        style = AppType.Meta,
                         color = Muted
                     )
                 })
@@ -86,13 +85,7 @@ fun CategoriesScreen(viewModel: CategoriesViewModel, onBack: () -> Unit = {}) {
             item {
                 MCard(padding = RowCardPadding) {
                     if (groupedCategories.isEmpty()) {
-                        Text(
-                            text = "No categories yet.\nTap + to create one.",
-                            fontSize = 13.sp,
-                            color = Muted,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp)
-                        )
+                        EmptyState("No categories yet", "Tap + to create one.")
                     } else {
                         groupedCategories.forEachIndexed { groupIndex, group ->
                             if (groupIndex > 0) RowDivider()
@@ -125,7 +118,7 @@ fun CategoriesScreen(viewModel: CategoriesViewModel, onBack: () -> Unit = {}) {
                                 accent = Gold,
                                 title = "#${tag.name}",
                                 subtitle = "${tag.count} expense${if (tag.count != 1) "s" else ""}",
-                                trailing = "₹${fmtINR(tag.totalSpent)}",
+                                trailing = rupees(tag.totalSpent),
                                 actions = {
                                     Spacer(Modifier.width(4.dp))
                                     RowAction(Icons.Default.Edit, "Rename tag") { tagToRename = tag.name }
@@ -169,15 +162,15 @@ fun CategoriesScreen(viewModel: CategoriesViewModel, onBack: () -> Unit = {}) {
             containerColor = Paper,
             titleContentColor = Ink,
             textContentColor = Muted,
-            title = { Text("Delete Category") },
-            text = { Text(deleteMsg) },
+            title = { Text("Delete Category", style = AppType.SheetTitle) },
+            text = { Text(deleteMsg, style = AppType.Body) },
             confirmButton = {
                 TextButton(onClick = { viewModel.deleteCategory(cat); categoryToDelete = null }) {
-                    Text("Delete", color = Pink)
+                    Text("Delete", style = AppType.Action, color = Pink)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { categoryToDelete = null }) { Text("Cancel", color = Muted) }
+                TextButton(onClick = { categoryToDelete = null }) { Text("Cancel", style = AppType.Action, color = Muted) }
             }
         )
     }
@@ -188,15 +181,15 @@ fun CategoriesScreen(viewModel: CategoriesViewModel, onBack: () -> Unit = {}) {
             containerColor = Paper,
             titleContentColor = Ink,
             textContentColor = Muted,
-            title = { Text("Delete tag?") },
-            text = { Text("Remove \"#$name\" from all expenses?") },
+            title = { Text("Delete tag?", style = AppType.SheetTitle) },
+            text = { Text("Remove \"#$name\" from all expenses?", style = AppType.Body) },
             confirmButton = {
                 TextButton(onClick = { viewModel.deleteTag(name); tagToDelete = null }) {
-                    Text("Delete", color = Pink)
+                    Text("Delete", style = AppType.Action, color = Pink)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { tagToDelete = null }) { Text("Cancel", color = Muted) }
+                TextButton(onClick = { tagToDelete = null }) { Text("Cancel", style = AppType.Action, color = Muted) }
             }
         )
     }
@@ -260,13 +253,13 @@ private fun CategoryRow(category: Category, onEdit: () -> Unit, onDelete: () -> 
             modifier = Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(parseColor(category.colorHex)),
             contentAlignment = Alignment.Center
         ) {
-            Text(category.emoji, fontSize = 16.sp)
+            Text(category.emoji, style = AppType.Body)
         }
         Column(modifier = Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
-            Text(category.name, fontSize = 15.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(category.name, style = AppType.Item, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                text = if (category.monthlyLimit > 0) "limit ₹${fmtINR(category.monthlyLimit)}" else "no limit",
-                fontSize = 13.sp,
+                text = if (category.monthlyLimit > 0) "Limit ${rupees(category.monthlyLimit)}" else "No limit",
+                style = AppType.Meta,
                 color = Muted
             )
         }
@@ -284,9 +277,9 @@ private fun SubcategoryRow(category: Category, onEdit: () -> Unit, onDelete: () 
     ) {
         Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(parseColor(category.colorHex)))
         Column(modifier = Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
-            Text(category.name, fontSize = 15.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(category.name, style = AppType.Item, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (category.monthlyLimit > 0) {
-                Text("limit ₹${fmtINR(category.monthlyLimit)}", fontSize = 13.sp, color = Muted)
+                Text("Limit ${rupees(category.monthlyLimit)}", style = AppType.Meta, color = Muted)
             }
         }
         RowAction(Icons.Default.Edit, "Edit", onEdit)
@@ -319,7 +312,7 @@ private fun RenameTagDialog(
         containerColor = Paper,
         titleContentColor = Ink,
         textContentColor = Muted,
-        title = { Text("Rename tag") },
+        title = { Text("Rename tag", style = AppType.SheetTitle) },
         text = {
             OutlinedTextField(
                 value = newName,
@@ -335,10 +328,10 @@ private fun RenameTagDialog(
         },
         confirmButton = {
             TextButton(onClick = { cleanName?.let(onConfirm) }, enabled = cleanName != null) {
-                Text("Rename", color = if (cleanName != null) Gold else Muted)
+                Text("Rename", style = AppType.Action, color = if (cleanName != null) Gold else Muted)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = Muted) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", style = AppType.Action, color = Muted) } }
     )
 }
 
@@ -393,7 +386,7 @@ internal fun CategoryDialog(
                 modifier = Modifier.fillMaxWidth(),
                 shape = FieldShape, colors = fieldColors()
             )
-            Text("Icon", fontSize = 13.sp, color = Muted)
+            Text("Icon", style = AppType.Label, color = Muted)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 PRESET_EMOJIS.forEach { emoji ->
                     Box(
@@ -404,11 +397,11 @@ internal fun CategoryDialog(
                             .clickable { selectedEmoji = emoji },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(emoji, fontSize = 18.sp)
+                        Text(emoji, style = AppType.Section)
                     }
                 }
             }
-            Text("Color", fontSize = 13.sp, color = Muted)
+            Text("Color", style = AppType.Label, color = Muted)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 PRESET_COLORS.forEach { hex ->
                     val selected = hex == selectedColor
@@ -436,8 +429,8 @@ internal fun CategoryDialog(
             if (mascotEnabled && alertsOn && parsedLimit != null && parsedLimit > 0) {
                 // Field, not Paper: the sheet itself is Paper.
                 MascotNote(MascotMood.Worried, background = Field) {
-                    Text("She warns you at ₹${fmtINR(warnAt(parsedLimit, alertPercent))}", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-                    Text("That is $alertPercent% of the limit.", fontSize = 12.5.sp, color = Muted)
+                    Text("She warns you at ${rupees(warnAt(parsedLimit, alertPercent))}", style = AppType.Label, color = Ink)
+                    Text("That is $alertPercent% of the limit.", style = AppType.Meta, color = Muted)
                 }
             }
         }

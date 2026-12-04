@@ -23,7 +23,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.example.expensetracker.ui.theme.AppType
 import com.example.expensetracker.ui.theme.Gold
 import com.example.expensetracker.ui.theme.Muted
 
@@ -85,7 +85,7 @@ fun BarChart(
                     if (i in labelled) {
                         val edge = when (i) { 0 -> Alignment.Start; bars.lastIndex -> Alignment.End; else -> Alignment.CenterHorizontally }
                         Text(
-                            bar.label, fontSize = 13.sp, color = Muted, maxLines = 1, softWrap = false,
+                            bar.label, style = AppType.Caption, color = Muted, maxLines = 1, softWrap = false,
                             modifier = Modifier.fillMaxWidth().wrapContentWidth(edge, unbounded = true)
                         )
                     }
